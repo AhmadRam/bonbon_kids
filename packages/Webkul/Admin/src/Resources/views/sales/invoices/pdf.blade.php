@@ -485,7 +485,18 @@
                                         <p>{{ core()->country_name($displayAddress->country) }}</p>
                                     @endif
 
-                                    <p><strong>@lang('shop::app.customers.account.orders.invoice-pdf.contact'):</strong> {{ $displayAddress->phone }}</p>
+                                    @php
+                                        $rawPhone = trim((string) ($displayAddress->phone ?? ''));
+                                        $cleanPhone = preg_replace('/[\s\-\(\)]+/', '', $rawPhone);
+
+                                        if (preg_match('/^(?:\+965|00965|965)(\d{8})$/', $cleanPhone, $phoneMatches)) {
+                                            $formattedPhone = $phoneMatches[1];
+                                        } else {
+                                            $formattedPhone = ltrim($cleanPhone, '+');
+                                        }
+                                    @endphp
+
+                                    <p><strong>@lang('shop::app.customers.account.orders.invoice-pdf.contact'):</strong> <span dir="ltr" style="unicode-bidi: isolate;">{{ $formattedPhone }}</span></p>
                                 </td>
                             </tr>
                         </tbody>
@@ -620,7 +631,7 @@
                     <tr style="font-weight: 700; font-size: 13px;">
                         <td style="color: #0041FF;">@lang('shop::app.customers.account.orders.invoice-pdf.grand-total')</td>
                         <td>-</td>
-                        <td style="text-align: {{ $isRtl ? 'left' : 'right' }}; color: #0041FF;">{!! core()->formatBasePrice($invoice->order->base_grand_total, true) !!}</td>
+                        <td style="text-align: {{ $isRtl ? 'left' : 'right' }}; color: #0041FF;">{!! core()->formatBasePrice($invoice->base_grand_total, true) !!}</td>
                     </tr>
                 </table>
             </div>

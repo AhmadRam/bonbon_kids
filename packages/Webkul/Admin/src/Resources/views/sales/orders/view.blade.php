@@ -798,6 +798,15 @@
                                         @lang('admin::app.sales.orders.view.view')
                                     </a>
 
+                                    @if (bouncer()->hasPermission('sales.invoices.edit'))
+                                        <a
+                                            href="{{ route('admin.sales.invoices.edit', $invoice->id) }}"
+                                            class="text-sm text-blue-600 transition-all hover:underline"
+                                        >
+                                            @lang('admin::app.acl.edit')
+                                        </a>
+                                    @endif
+
                                     <a
                                         href="{{ route('admin.sales.invoices.print', $invoice->id) }}"
                                         class="text-sm text-blue-600 transition-all hover:underline"

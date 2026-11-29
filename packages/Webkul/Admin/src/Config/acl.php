@@ -66,6 +66,11 @@ return [
         'route' => 'admin.sales.invoices.store',
         'sort' => 2,
     ], [
+        'key' => 'sales.invoices.edit',
+        'name' => 'admin::app.acl.edit',
+        'route' => 'admin.sales.invoices.edit',
+        'sort' => 3,
+    ], [
         'key' => 'sales.shipments',
         'name' => 'admin::app.acl.shipments',
         'route' => 'admin.sales.shipments.index',

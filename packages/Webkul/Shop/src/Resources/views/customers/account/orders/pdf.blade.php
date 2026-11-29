@@ -388,7 +388,18 @@
 
                                     <div>{{ trim(($displayAddress->state ? $displayAddress->state . ', ' : '') . core()->country_name($displayAddress->country)) }}</div>
 
-                                    <div>@lang('shop::app.customers.account.orders.invoice-pdf.contact'): {{ $displayAddress->phone }}</div>
+                                    @php
+                                        $rawPhone = trim((string) ($displayAddress->phone ?? ''));
+                                        $cleanPhone = preg_replace('/[\s\-\(\)]+/', '', $rawPhone);
+
+                                        if (preg_match('/^(?:\+965|00965|965)(\d{8})$/', $cleanPhone, $phoneMatches)) {
+                                            $formattedPhone = $phoneMatches[1];
+                                        } else {
+                                            $formattedPhone = ltrim($cleanPhone, '+');
+                                        }
+                                    @endphp
+
+                                    <div>@lang('shop::app.customers.account.orders.invoice-pdf.contact'): <span dir="ltr" style="unicode-bidi: isolate;">{{ $formattedPhone }}</span></div>
                                 </td>
                             </tr>
                         </tbody>

@@ -179,7 +179,7 @@ return [
 
                 'search-customer' => [
                     'report-export' => 'تصدير التقرير',
-                'create-btn' => 'إنشاء عميل',
+                    'create-btn' => 'إنشاء عميل',
                     'empty-info' => 'لا توجد عملاء متاحين لمصطلح البحث.',
                     'empty-title' => 'لم يتم العثور على عملاء',
                     'search-by' => 'البحث بواسطة البريد الإلكتروني أو الاسم',
@@ -662,6 +662,7 @@ return [
                 'price-excl-tax' => 'السعر (بدون ضريبة) - :price',
                 'price-incl-tax' => 'السعر (شامل الضريبة) - :price',
                 'print' => 'طباعة',
+                'edit' => 'تعديل الفاتورة',
                 'product-image' => 'صورة المنتج',
                 'qty' => 'الكمية - :qty',
                 'send' => 'إرسال',
@@ -697,6 +698,50 @@ return [
                 'product-image' => 'صورة المنتج',
                 'qty-to-invoiced' => 'الكمية للفوترة',
                 'sku' => 'SKU - :sku',
+            ],
+
+            'edit' => [
+                'title' => 'تعديل الفاتورة #:invoice_id',
+                'back-btn' => 'رجوع',
+                'cancel-btn' => 'إلغاء',
+                'save-btn' => 'حفظ التعديلات',
+                'save-and-print-btn' => 'حفظ وطباعة الفاتورة',
+                'items-title' => 'بنود الفاتورة',
+                'add-item' => 'إضافة منتج',
+                'replace-item' => 'استبدال الصنف',
+                'remove-item' => 'حذف',
+                'search-title' => 'اختيار منتج من المتجر',
+                'search-placeholder' => 'ابحث باسم المنتج أو رمز المنتج (SKU)...',
+                'searching' => 'جاري البحث...',
+                'no-products-found' => 'لم يتم العثور على منتجات مطابقة.',
+                'type-to-search' => 'اكتب حرفين على الأقل للبحث عن منتج.',
+                'sku' => 'رمز المنتج',
+                'product-name' => 'اسم المنتج',
+                'stock' => 'المتوفر',
+                'qty' => 'الكمية',
+                'price' => 'السعر',
+                'discount' => 'الخصم',
+                'tax' => 'الضريبة',
+                'row-total' => 'الإجمالي',
+                'actions' => 'إجراء',
+                'settings-title' => 'إعدادات التعديل والتوصيل',
+                'shipping-amount' => 'تكلفة التوصيل',
+                'customer-phone' => 'رقم هاتف العميل',
+                'edit-note' => 'ملاحظة التعديل (اختياري)',
+                'edit-note-placeholder' => 'مثال: تم استبدال الصنف غير المتوفر بعد التواصل مع العميل',
+                'sync-daftra' => 'إعادة مزامنة الفاتورة في دفترة تلقائياً (تحديث الجرد والفاتورة)',
+                'daftra-synced-badge' => 'مربوطة بدفترة #:id',
+                'summary-title' => 'ملخص الفاتورة',
+                'subtotal' => 'المجموع الفرعي',
+                'previous-total' => 'الإجمالي السابق',
+                'new-total' => 'الإجمالي الجديد',
+                'difference' => 'الفرق',
+                'payment-method' => 'طريقة الدفع',
+                'order-id' => 'رقم الطلب',
+                'paid-order-warning' => 'تنبيه: هذا الطلب مدفوع مسبقاً عبر (:method). في حال تغيّر الإجمالي الجديد عن الإجمالي السابق، تأكد من تسوية الفرق مع العميل.',
+                'empty-items-error' => 'يجب أن تحتوي الفاتورة على منتج واحد على الأقل.',
+                'update-success' => 'تم تعديل الفاتورة وتحديث الطلب والمخزون بنجاح.',
+                'update-success-daftra' => 'تم تعديل الفاتورة وتحديث المخزون وإرسال التحديث إلى دفترة بنجاح.',
             ],
         ],
 
@@ -867,7 +912,7 @@ return [
             'rma-status' => [
                 'index' => [
                     'report-export' => 'تصدير التقرير',
-                'create-btn' => 'إنشاء حالة RMA',
+                    'create-btn' => 'إنشاء حالة RMA',
                     'title' => 'حالة RMA',
 
                     'datagrid' => [
@@ -909,7 +954,7 @@ return [
             'reasons' => [
                 'index' => [
                     'report-export' => 'تصدير التقرير',
-                'create-btn' => 'إنشاء سبب RMA',
+                    'create-btn' => 'إنشاء سبب RMA',
                     'title' => 'الأسباب',
 
                     'datagrid' => [
@@ -949,7 +994,7 @@ return [
             'custom-field' => [
                 'index' => [
                     'report-export' => 'تصدير التقرير',
-                'create-btn' => 'إضافة حقل جديد',
+                    'create-btn' => 'إضافة حقل جديد',
                     'title' => 'حقول مخصصة لـ RMA',
 
                     'datagrid' => [
@@ -992,7 +1037,7 @@ return [
             'rules' => [
                 'index' => [
                     'report-export' => 'تصدير التقرير',
-                'create-btn' => 'إنشاء قواعد RMA',
+                    'create-btn' => 'إنشاء قواعد RMA',
                     'title' => 'قواعد RMA',
 
                     'datagrid' => [
@@ -1082,7 +1127,7 @@ return [
                     'back-btn' => 'عودة',
                     'configurable-attributes' => 'خصائص قابلة للتكوين',
                     'report-export' => 'تصدير التقرير',
-                'create-btn' => 'إنشاء منتج',
+                    'create-btn' => 'إنشاء منتج',
                     'family' => 'عائلة',
                     'save-btn' => 'حفظ المنتج',
                     'sku' => 'SKU',
@@ -1134,7 +1179,7 @@ return [
                         'add-group-price' => 'إضافة سعر المجموعة',
                         'all-groups' => 'جميع المجموعات',
                         'report-export' => 'تصدير التقرير',
-                'create-btn' => 'إضافة جديدة',
+                        'create-btn' => 'إضافة جديدة',
                         'discount-group-price-info' => 'لـ :qty كمية بخصم قدره :price',
                         'edit-btn' => 'تعديل',
                         'empty-info' => 'تسعير خاص للعملاء الذين ينتمون إلى مجموعة معينة.',
@@ -2050,7 +2095,7 @@ return [
                     'channel' => 'القناة',
                     'contact-number' => 'رقم الاتصال',
                     'report-export' => 'تصدير التقرير',
-                'create-btn' => 'إنشاء عميل',
+                    'create-btn' => 'إنشاء عميل',
                     'create-success' => 'تم إنشاء العميل بنجاح',
                     'customer-group' => 'مجموعة العملاء',
                     'date-of-birth' => 'تاريخ الميلاد',
@@ -2102,7 +2147,7 @@ return [
                         'country' => 'البلد',
                         'create-address-btn' => 'إضافة عنوان جديد',
                         'report-export' => 'تصدير التقرير',
-                'create-btn' => 'إنشاء',
+                        'create-btn' => 'إنشاء',
                         'default-address' => 'العنوان الافتراضي',
                         'email' => 'البريد الإلكتروني',
                         'first-name' => 'الاسم الأول',
@@ -2265,7 +2310,7 @@ return [
                 'create' => [
                     'code' => 'الكود',
                     'report-export' => 'تصدير التقرير',
-                'create-btn' => 'إنشاء مجموعة',
+                    'create-btn' => 'إنشاء مجموعة',
                     'name' => 'الاسم',
                     'save-btn' => 'حفظ المجموعة',
                     'success' => 'تم إنشاء المجموعة بنجاح',
@@ -2389,7 +2434,7 @@ return [
             'templates' => [
                 'index' => [
                     'report-export' => 'تصدير التقرير',
-                'create-btn' => 'إنشاء قالب',
+                    'create-btn' => 'إنشاء قالب',
                     'title' => 'قوالب البريد الإلكتروني',
 
                     'datagrid' => [
@@ -2439,7 +2484,7 @@ return [
             'campaigns' => [
                 'index' => [
                     'report-export' => 'تصدير التقرير',
-                'create-btn' => 'إنشاء حملة',
+                    'create-btn' => 'إنشاء حملة',
                     'title' => 'الحملات',
 
                     'datagrid' => [
@@ -2506,7 +2551,7 @@ return [
             'events' => [
                 'index' => [
                     'report-export' => 'تصدير التقرير',
-                'create-btn' => 'إنشاء حدث',
+                    'create-btn' => 'إنشاء حدث',
                     'event' => 'الحدث',
                     'title' => 'الأحداث',
 
@@ -2584,7 +2629,7 @@ return [
             'cart-rules' => [
                 'index' => [
                     'report-export' => 'تصدير التقرير',
-                'create-btn' => 'إنشاء قاعدة عربة',
+                    'create-btn' => 'إنشاء قاعدة عربة',
                     'title' => 'قواعد العربة',
 
                     'datagrid' => [
@@ -2772,7 +2817,7 @@ return [
             'catalog-rules' => [
                 'index' => [
                     'report-export' => 'تصدير التقرير',
-                'create-btn' => 'إنشاء قاعدة الكتالوج',
+                    'create-btn' => 'إنشاء قاعدة الكتالوج',
                     'title' => 'قوانين الكتالوج',
 
                     'datagrid' => [
@@ -2900,7 +2945,7 @@ return [
             'search-terms' => [
                 'index' => [
                     'report-export' => 'تصدير التقرير',
-                'create-btn' => 'إنشاء مصطلح بحث',
+                    'create-btn' => 'إنشاء مصطلح بحث',
                     'title' => 'مصطلحات البحث',
 
                     'datagrid' => [
@@ -2941,7 +2986,7 @@ return [
             'search-synonyms' => [
                 'index' => [
                     'report-export' => 'تصدير التقرير',
-                'create-btn' => 'إنشاء مرادف بحث',
+                    'create-btn' => 'إنشاء مرادف بحث',
                     'title' => 'مرادفات البحث',
 
                     'datagrid' => [
@@ -2975,7 +3020,7 @@ return [
             'sitemaps' => [
                 'index' => [
                     'report-export' => 'تصدير التقرير',
-                'create-btn' => 'إنشاء خريطة الموقع',
+                    'create-btn' => 'إنشاء خريطة الموقع',
                     'sitemap' => 'خريطة الموقع',
                     'title' => 'خرائط الموقع',
 
@@ -3013,7 +3058,7 @@ return [
             'url-rewrites' => [
                 'index' => [
                     'report-export' => 'تصدير التقرير',
-                'create-btn' => 'إنشاء إعادة كتابة عنوان URL',
+                    'create-btn' => 'إنشاء إعادة كتابة عنوان URL',
                     'title' => 'إعادة كتابة عناوين URL',
 
                     'datagrid' => [
@@ -3065,7 +3110,7 @@ return [
             'already-taken' => 'تم استخدام :name بالفعل.',
             'channel' => 'القناة',
             'report-export' => 'تصدير التقرير',
-                'create-btn' => 'إنشاء صفحة',
+            'create-btn' => 'إنشاء صفحة',
             'language' => 'اللغة',
             'title' => 'الصفحات',
 
@@ -3186,7 +3231,7 @@ return [
                 'create' => [
                     'code' => 'الكود',
                     'report-export' => 'تصدير التقرير',
-                'create-btn' => 'إنشاء عملة',
+                    'create-btn' => 'إنشاء عملة',
                     'currency-position' => 'موقع العملة',
                     'decimal' => 'الكسور',
                     'decimal-separator' => 'فاصل الكسور',

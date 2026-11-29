@@ -884,3 +884,140 @@ it('syncs refund to daftra with resolved product_id, custom layout columns, and 
             && $items[0]['store_id'] === 2;
     });
 });
+
+it('re-syncs an edited order to daftra by deleting the old invoice, creating a new invoice, and recording payment without double-deducting local stock', function () {
+    Http::fake(function (Request $request) {
+        $url = $request->url();
+
+        if (str_contains($url, '/api2/clients') && $request->method() === 'GET') {
+            return Http::response([
+                'data' => [
+                    ['Client' => ['id' => 77, 'email' => 'abcaba746@gmail.com']],
+                ],
+                'pagination' => ['page_count' => 1],
+            ], 200);
+        }
+
+        if (str_contains($url, '/api2/products.json')) {
+            return Http::response([
+                'data' => [
+                    [
+                        'Product' => [
+                            'id' => '905',
+                            'product_code' => 'NEW-SKU-1',
+                            'name' => 'منتج بديل',
+                        ],
+                    ],
+                ],
+            ], 200);
+        }
+
+        if (str_contains($url, '/api2/invoices/625.json') && $request->method() === 'DELETE') {
+            return Http::response(['result' => 'successful'], 200);
+        }
+
+        if (str_contains($url, '/api2/invoices') && $request->method() === 'POST') {
+            return Http::response(['id' => 1050], 200);
+        }
+
+        if (str_contains($url, '/api2/invoice_payments') && $request->method() === 'POST') {
+            return Http::response(['id' => 301], 200);
+        }
+
+        return Http::response([], 404);
+    });
+
+    $order = new class
+    {
+        public int $id = 88;
+
+        public string $status = 'processing';
+
+        public string $order_currency_code = 'KWD';
+
+        public float $shipping_amount = 1.5;
+
+        public float $grand_total = 6.5;
+
+        public string $customer_email = 'abcaba746@gmail.com';
+
+        public string $customer_first_name = 'سارة';
+
+        public string $customer_last_name = 'العلي';
+
+        public object $billing_address;
+
+        public object $payment;
+
+        public mixed $created_at;
+
+        public array $items = [];
+
+        public ?int $daftra_invoice_id = 625;
+
+        public bool $saved = false;
+
+        public function __construct()
+        {
+            $this->billing_address = (object) [
+                'phone' => '+96596778295',
+                'address1' => '',
+                'city' => 'صباح الأحمد',
+                'country' => 'KW',
+            ];
+            $this->payment = (object) ['method' => 'upayments_knet'];
+            $this->created_at = now();
+            $this->items = [
+                (object) [
+                    'child' => null,
+                    'sku' => 'NEW-SKU-1',
+                    'name' => 'منتج بديل',
+                    'price' => 5.0,
+                    'qty_ordered' => 1,
+                    'discount_amount' => 0,
+                ],
+            ];
+        }
+
+        public function loadMissing(string ...$relations): self
+        {
+            return $this;
+        }
+
+        public function refresh(): self
+        {
+            return $this;
+        }
+
+        public function save(): bool
+        {
+            $this->saved = true;
+
+            return true;
+        }
+    };
+
+    $listener = new OrderListener(
+        app(DaftraController::class),
+        Mockery::mock(OrderRepository::class)
+    );
+
+    $listener->resyncOrderToDaftra($order, ['OLD-SKU-1'], true);
+
+    expect($order->daftra_invoice_id)->toBe(1050);
+    expect($order->saved)->toBeTrue();
+
+    Http::assertSent(fn (Request $request) => $request->method() === 'DELETE' && str_contains($request->url(), '/api2/invoices/625.json'));
+    Http::assertSent(function (Request $request) {
+        if (! str_contains($request->url(), '/api2/invoices') || $request->method() !== 'POST') {
+            return false;
+        }
+
+        $payload = $request->data();
+
+        return ($payload['Invoice']['shipping_amount'] ?? null) === 1.5
+            && ($payload['InvoiceItem'][0]['description'] ?? null) === 'NEW-SKU-1'
+            && ($payload['InvoiceItem'][0]['product_id'] ?? null) === 905;
+    });
+    Http::assertSent(fn (Request $request) => $request->method() === 'POST' && str_contains($request->url(), '/api2/invoice_payments') && ($request->data()['InvoicePayment']['invoice_id'] ?? null) === 1050);
+});

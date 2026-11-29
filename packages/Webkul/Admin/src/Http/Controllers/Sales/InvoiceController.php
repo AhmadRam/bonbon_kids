@@ -3,14 +3,18 @@
 namespace Webkul\Admin\Http\Controllers\Sales;
 
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\View\View;
 use Webkul\Admin\DataGrids\Sales\OrderInvoiceDataGrid;
 use Webkul\Admin\Http\Controllers\Controller;
 use Webkul\Admin\Http\Requests\MassUpdateRequest;
+use Webkul\Admin\Services\InvoiceEditorService;
 use Webkul\Core\Traits\PDFHandler;
+use Webkul\Product\Models\Product;
 use Webkul\Sales\Repositories\InvoiceRepository;
 use Webkul\Sales\Repositories\OrderRepository;
 
@@ -146,6 +150,154 @@ class InvoiceController extends Controller
         $invoice = $this->invoiceRepository->findOrFail($id);
 
         return view('admin::sales.invoices.pdf', compact('invoice'));
+    }
+
+    /**
+     * Show the edit form for the specified invoice.
+     *
+     * @return View
+     */
+    public function edit(int $id)
+    {
+        if (! bouncer()->hasPermission('sales.invoices.edit')) {
+            abort(401, 'This action is unauthorized');
+        }
+
+        $invoice = $this->invoiceRepository
+            ->with([
+                'items.product.images',
+                'items.product.inventories',
+                'items.order_item.child.product.images',
+                'items.order_item.child.product.inventories',
+                'order.addresses',
+                'order.payment',
+            ])
+            ->findOrFail($id);
+
+        return view('admin::sales.invoices.edit', compact('invoice'));
+    }
+
+    /**
+     * Update the specified invoice items, shipping, phone, and totals.
+     *
+     * @return RedirectResponse
+     */
+    public function update(Request $request, int $id)
+    {
+        if (! bouncer()->hasPermission('sales.invoices.edit')) {
+            abort(401, 'This action is unauthorized');
+        }
+
+        $invoice = $this->invoiceRepository->findOrFail($id);
+
+        $validated = $request->validate([
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.invoice_item_id' => ['nullable', 'integer'],
+            'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
+            'items.*.qty' => ['required', 'integer', 'min:1'],
+            'items.*.price' => ['required', 'numeric', 'min:0'],
+            'items.*.discount_amount' => ['nullable', 'numeric', 'min:0'],
+            'items.*.tax_amount' => ['nullable', 'numeric', 'min:0'],
+            'shipping_amount' => ['required', 'numeric', 'min:0'],
+            'phone' => ['nullable', 'string', 'max:50'],
+            'note' => ['nullable', 'string', 'max:1000'],
+            'sync_daftra' => ['nullable', 'boolean'],
+        ], [
+            'items.required' => trans('admin::app.sales.invoices.edit.empty-items-error'),
+            'items.min' => trans('admin::app.sales.invoices.edit.empty-items-error'),
+        ]);
+
+        $result = app(InvoiceEditorService::class)->updateInvoice(
+            $invoice,
+            $validated,
+            auth()->guard('admin')->user()?->name
+        );
+
+        session()->flash(
+            'success',
+            $result['daftra_queued']
+                ? trans('admin::app.sales.invoices.edit.update-success-daftra')
+                : trans('admin::app.sales.invoices.edit.update-success')
+        );
+
+        if ($request->boolean('save_and_print')) {
+            return redirect()->route('admin.sales.invoices.print', $invoice->id);
+        }
+
+        return redirect()->route('admin.sales.invoices.view', $invoice->id);
+    }
+
+    /**
+     * Search active orderable store products (by SKU or name) for swapping/adding invoice items.
+     */
+    public function searchProducts(Request $request): JsonResponse
+    {
+        if (! bouncer()->hasPermission('sales.invoices.edit')) {
+            abort(401, 'This action is unauthorized');
+        }
+
+        $query = trim((string) $request->input('query', ''));
+
+        if (mb_strlen($query) < 2) {
+            return response()->json(['data' => []]);
+        }
+
+        $storeId = (int) config('daftra.store_id', 2);
+        $locale = app()->getLocale();
+        $like = '%'.$query.'%';
+
+        $matchingIds = DB::table('products')
+            ->leftJoin('product_flat', 'products.id', '=', 'product_flat.product_id')
+            ->where('products.type', '!=', 'configurable')
+            ->where(function ($q) use ($like) {
+                $q->where('products.sku', 'like', $like)
+                    ->orWhere('product_flat.name', 'like', $like);
+            })
+            ->select('products.id')
+            ->distinct()
+            ->limit(15)
+            ->pluck('id');
+
+        if ($matchingIds->isEmpty()) {
+            return response()->json(['data' => []]);
+        }
+
+        $products = Product::with(['images', 'inventories', 'product_flats'])
+            ->whereIn('id', $matchingIds)
+            ->get();
+
+        $results = $products->map(function (Product $product) use ($storeId, $locale) {
+            $flat = $product->product_flats->firstWhere('locale', $locale)
+                ?? $product->product_flats->first();
+
+            $sharqInv = $product->inventories
+                ->where('inventory_source_id', $storeId)
+                ->where('vendor_id', 0)
+                ->first();
+
+            $stockQty = $sharqInv
+                ? (int) $sharqInv->qty
+                : (int) $product->inventories->sum('qty');
+
+            $price = (float) $product->getTypeInstance()->getFinalPrice();
+
+            if ($price <= 0 && $flat && (float) $flat->price > 0) {
+                $price = (float) $flat->price;
+            }
+
+            return [
+                'id' => $product->id,
+                'sku' => $product->sku,
+                'name' => $flat->name ?? $product->name ?? $product->sku,
+                'type' => $product->type,
+                'price' => round($price, 3),
+                'formatted_price' => core()->formatBasePrice($price),
+                'stock_qty' => $stockQty,
+                'image_url' => $product->base_image_url,
+            ];
+        })->values();
+
+        return response()->json(['data' => $results]);
     }
 
     /**

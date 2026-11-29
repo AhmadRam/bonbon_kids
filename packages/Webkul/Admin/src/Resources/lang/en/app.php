@@ -179,7 +179,7 @@ return [
 
                 'search-customer' => [
                     'report-export' => 'Report Export',
-                'create-btn' => 'Create Customer',
+                    'create-btn' => 'Create Customer',
                     'empty-info' => 'No customers available for search term.',
                     'empty-title' => 'No customers found',
                     'search-by' => 'Search by email or name',
@@ -662,6 +662,7 @@ return [
                 'price-excl-tax' => 'Price (Excl. Tax) - :price',
                 'price-incl-tax' => 'Price (Incl. Tax) - :price',
                 'print' => 'Print',
+                'edit' => 'Edit Invoice',
                 'product-image' => 'Product Image',
                 'qty' => 'Quantity - :qty',
                 'send' => 'Send',
@@ -697,6 +698,50 @@ return [
                 'product-image' => 'Product Image',
                 'qty-to-invoiced' => 'Qty to invoiced',
                 'sku' => 'SKU - :sku',
+            ],
+
+            'edit' => [
+                'title' => 'Edit Invoice #:invoice_id',
+                'back-btn' => 'Back',
+                'cancel-btn' => 'Cancel',
+                'save-btn' => 'Save Changes',
+                'save-and-print-btn' => 'Save & Print Invoice',
+                'items-title' => 'Invoice Items',
+                'add-item' => 'Add Product',
+                'replace-item' => 'Replace',
+                'remove-item' => 'Remove',
+                'search-title' => 'Select Store Product',
+                'search-placeholder' => 'Search by product name or SKU...',
+                'searching' => 'Searching...',
+                'no-products-found' => 'No matching products found.',
+                'type-to-search' => 'Type at least 2 characters to search products.',
+                'sku' => 'SKU',
+                'product-name' => 'Product Name',
+                'stock' => 'In Stock',
+                'qty' => 'Qty',
+                'price' => 'Price',
+                'discount' => 'Discount',
+                'tax' => 'Tax',
+                'row-total' => 'Total',
+                'actions' => 'Action',
+                'settings-title' => 'Delivery & Sync Settings',
+                'shipping-amount' => 'Shipping Amount',
+                'customer-phone' => 'Customer Phone',
+                'edit-note' => 'Edit Note (Optional)',
+                'edit-note-placeholder' => 'e.g. Replaced out-of-stock item after contacting customer',
+                'sync-daftra' => 'Automatically re-sync invoice in Daftra (update invoice & stock)',
+                'daftra-synced-badge' => 'Synced to Daftra #:id',
+                'summary-title' => 'Invoice Summary',
+                'subtotal' => 'Sub Total',
+                'previous-total' => 'Previous Total',
+                'new-total' => 'New Total',
+                'difference' => 'Difference',
+                'payment-method' => 'Payment Method',
+                'order-id' => 'Order ID',
+                'paid-order-warning' => 'Notice: This order was paid via (:method). If the new grand total differs from the previous total, remember to settle the difference with the customer.',
+                'empty-items-error' => 'Invoice must contain at least one item.',
+                'update-success' => 'Invoice, order totals, and stock updated successfully.',
+                'update-success-daftra' => 'Invoice, order totals, and stock updated and queued for Daftra re-sync.',
             ],
         ],
 
@@ -867,7 +912,7 @@ return [
             'rma-status' => [
                 'index' => [
                     'report-export' => 'Report Export',
-                'create-btn' => 'Create RMA Status',
+                    'create-btn' => 'Create RMA Status',
                     'title' => 'RMA Status',
 
                     'datagrid' => [
@@ -909,7 +954,7 @@ return [
             'reasons' => [
                 'index' => [
                     'report-export' => 'Report Export',
-                'create-btn' => 'Create RMA Reason',
+                    'create-btn' => 'Create RMA Reason',
                     'title' => 'Reasons',
 
                     'datagrid' => [
@@ -949,7 +994,7 @@ return [
             'custom-field' => [
                 'index' => [
                     'report-export' => 'Report Export',
-                'create-btn' => 'Add New Field',
+                    'create-btn' => 'Add New Field',
                     'title' => 'RMA Custom Fields',
 
                     'datagrid' => [
@@ -992,7 +1037,7 @@ return [
             'rules' => [
                 'index' => [
                     'report-export' => 'Report Export',
-                'create-btn' => 'Create RMA Rules',
+                    'create-btn' => 'Create RMA Rules',
                     'title' => 'RMA Rules',
 
                     'datagrid' => [
@@ -1082,7 +1127,7 @@ return [
                     'back-btn' => 'Back',
                     'configurable-attributes' => 'Configurable Attributes',
                     'report-export' => 'Report Export',
-                'create-btn' => 'Create Product',
+                    'create-btn' => 'Create Product',
                     'family' => 'Family',
                     'save-btn' => 'Save Product',
                     'sku' => 'SKU',
@@ -1134,7 +1179,7 @@ return [
                         'add-group-price' => 'Add Group Price',
                         'all-groups' => 'All Groups',
                         'report-export' => 'Report Export',
-                'create-btn' => 'Add New',
+                        'create-btn' => 'Add New',
                         'discount-group-price-info' => 'For :qty Qty at discount of :price',
                         'edit-btn' => 'Edit',
                         'empty-info' => 'Special pricing for customers belonging to a specific group.',
@@ -2050,7 +2095,7 @@ return [
                     'channel' => 'Channel',
                     'contact-number' => 'Contact Number',
                     'report-export' => 'Report Export',
-                'create-btn' => 'Create Customer',
+                    'create-btn' => 'Create Customer',
                     'create-success' => 'Customer created successfully',
                     'customer-group' => 'Customer Group',
                     'date-of-birth' => 'Date of Birth',
@@ -2102,7 +2147,7 @@ return [
                         'country' => 'Country',
                         'create-address-btn' => 'Add New Address',
                         'report-export' => 'Report Export',
-                'create-btn' => 'Create',
+                        'create-btn' => 'Create',
                         'default-address' => 'Default Address',
                         'email' => 'Email',
                         'first-name' => 'First Name',
@@ -2265,7 +2310,7 @@ return [
                 'create' => [
                     'code' => 'Code',
                     'report-export' => 'Report Export',
-                'create-btn' => 'Create Group',
+                    'create-btn' => 'Create Group',
                     'name' => 'Name',
                     'save-btn' => 'Save Group',
                     'success' => 'Group created successfully',
@@ -2389,7 +2434,7 @@ return [
             'templates' => [
                 'index' => [
                     'report-export' => 'Report Export',
-                'create-btn' => 'Create Template',
+                    'create-btn' => 'Create Template',
                     'title' => 'Email Templates',
 
                     'datagrid' => [
@@ -2439,7 +2484,7 @@ return [
             'campaigns' => [
                 'index' => [
                     'report-export' => 'Report Export',
-                'create-btn' => 'Create Campaign',
+                    'create-btn' => 'Create Campaign',
                     'title' => 'Campaigns',
 
                     'datagrid' => [
@@ -2506,7 +2551,7 @@ return [
             'events' => [
                 'index' => [
                     'report-export' => 'Report Export',
-                'create-btn' => 'Create Event',
+                    'create-btn' => 'Create Event',
                     'event' => 'Event',
                     'title' => 'Events',
 
@@ -2584,7 +2629,7 @@ return [
             'cart-rules' => [
                 'index' => [
                     'report-export' => 'Report Export',
-                'create-btn' => 'Create Cart Rule',
+                    'create-btn' => 'Create Cart Rule',
                     'title' => 'Cart Rules',
 
                     'datagrid' => [
@@ -2772,7 +2817,7 @@ return [
             'catalog-rules' => [
                 'index' => [
                     'report-export' => 'Report Export',
-                'create-btn' => 'Create Catalog Rule',
+                    'create-btn' => 'Create Catalog Rule',
                     'title' => 'Catalog Rules',
 
                     'datagrid' => [
@@ -2900,7 +2945,7 @@ return [
             'search-terms' => [
                 'index' => [
                     'report-export' => 'Report Export',
-                'create-btn' => 'Create Search Term',
+                    'create-btn' => 'Create Search Term',
                     'title' => 'Search Terms',
 
                     'datagrid' => [
@@ -2941,7 +2986,7 @@ return [
             'search-synonyms' => [
                 'index' => [
                     'report-export' => 'Report Export',
-                'create-btn' => 'Create Search Synonym',
+                    'create-btn' => 'Create Search Synonym',
                     'title' => 'Search Synonyms',
 
                     'datagrid' => [
@@ -2975,7 +3020,7 @@ return [
             'sitemaps' => [
                 'index' => [
                     'report-export' => 'Report Export',
-                'create-btn' => 'Create Sitemap',
+                    'create-btn' => 'Create Sitemap',
                     'sitemap' => 'Sitemap',
                     'title' => 'Sitemaps',
 
@@ -3013,7 +3058,7 @@ return [
             'url-rewrites' => [
                 'index' => [
                     'report-export' => 'Report Export',
-                'create-btn' => 'Create URL Rewrite',
+                    'create-btn' => 'Create URL Rewrite',
                     'title' => 'URL Rewrites',
 
                     'datagrid' => [
@@ -3065,7 +3110,7 @@ return [
             'already-taken' => 'The :name has already been taken.',
             'channel' => 'Channel',
             'report-export' => 'Report Export',
-                'create-btn' => 'Create Page',
+            'create-btn' => 'Create Page',
             'language' => 'Language',
             'title' => 'Pages',
 
@@ -3186,7 +3231,7 @@ return [
                 'create' => [
                     'code' => 'Code',
                     'report-export' => 'Report Export',
-                'create-btn' => 'Create Currency',
+                    'create-btn' => 'Create Currency',
                     'currency-position' => 'Currency Position',
                     'decimal' => 'Decimal',
                     'decimal-separator' => 'Decimal Separator',

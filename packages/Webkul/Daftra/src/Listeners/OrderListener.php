@@ -74,68 +74,14 @@ class OrderListener
             // 2. Build Invoice Items
             $storeId = (int) config('daftra.store_id', 2);
 
-            if (method_exists($order, 'loadMissing')) {
-                $order->loadMissing('items.child');
-            }
-
-            $items = [];
-            $orderedSkus = [];
-            $rowNumber = 1;
-
-            foreach ($order->items as $item) {
-                $sku = trim((string) ($item->child?->sku ?: $item->sku));
-                if ($sku !== '') {
-                    $orderedSkus[] = $sku;
-                }
-
-                $daftraProduct = $this->daftraController->findProductBySku($sku, $item->name);
-
-                if (! $daftraProduct) {
-                    Log::warning("Daftra Sync: Product not found in Daftra for order #{$order->id}, SKU: {$sku}, Name: {$item->name}");
-                }
-
-                $productCode = ($daftraProduct && $daftraProduct['product_code'] !== '')
-                    ? $daftraProduct['product_code']
-                    : $sku;
-
-                $productName = ($daftraProduct && $daftraProduct['name'] !== '')
-                    ? $daftraProduct['name']
-                    : $item->name;
-
-                $items[] = $this->daftraController->buildInvoiceItem(
-                    (string) $rowNumber++,
-                    $productCode,
-                    $item->price,
-                    $item->qty_ordered,
-                    $daftraProduct['id'] ?? null,
-                    $item->discount_amount,
-                    $storeId,
-                    $productName
-                );
-            }
+            [$items, $orderedSkus] = $this->buildDaftraOrderItems($order, $storeId);
 
             // 3. Always create the Daftra invoice without nested Payment objects so
             // paid orders (e.g., UPayments/KNET) never fail invoice creation & stock deduction.
             $payments = [];
 
             // 4. Build Invoice Data
-            $invoiceDetails = [
-                'client_id' => $clientId,
-                'notes' => 'Bagisto Order #'.$order->id,
-                'discount' => 0,
-                'discount_amount' => 0, // We already applied discount in line items or we can apply it here
-                'store_id' => $storeId, // Force invoice to deduct from the Sub-warehouse (store 2)
-                'invoice_layout_id' => (int) config('daftra.invoice_layout_id', 13),
-                'shipping_amount' => $order->shipping_amount > 0 ? (float) $order->shipping_amount : null,
-            ];
-
-            // Daftra base currency might be different, let's use the order currency
-            $invoiceData = $this->daftraController->buildInvoiceData(
-                $invoiceDetails,
-                $items,
-                $payments,
-                $order->order_currency_code
-            );
+            $invoiceData = $this->prepareDaftraInvoicePayload($order, $clientId, $storeId, $items, $payments);
 
             // 5. Create Invoice in Daftra
             $response = $this->daftraController->createInvoice($invoiceData);
@@ -170,6 +116,177 @@ class OrderListener
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Re-sync an already-created order to Daftra after an invoice edit:
+     * deletes the previous Daftra invoice, creates a fresh one with updated items/shipping,
+     * and preserves local Sharq inventory deltas when already adjusted by the invoice editor.
+     *
+     * @param  Order|object  $order
+     */
+    public function resyncOrderToDaftra($order, array $oldSkus = [], bool $skipLocalInventoryTransfer = true): void
+    {
+        if (empty(config('daftra.api_key')) && empty(config('daftra.client_secret'))) {
+            return;
+        }
+
+        $lock = Cache::lock('daftra_sync_lock_order_'.$order->id, 60);
+
+        if (! $lock->get()) {
+            Log::info("Daftra Resync skipped for order #{$order->id}: sync already in progress.");
+
+            return;
+        }
+
+        try {
+            if (method_exists($order, 'refresh')) {
+                $order->refresh();
+            }
+
+            if (in_array($order->status ?? null, ['canceled', 'closed'], true)) {
+                Log::info("Skipping Daftra resync for order #{$order->id}: order is {$order->status}");
+
+                return;
+            }
+
+            if (method_exists($order, 'loadMissing')) {
+                $order->loadMissing('items.child');
+            }
+
+            $storeId = (int) config('daftra.store_id', 2);
+            [$items, $currentSkus] = $this->buildDaftraOrderItems($order, $storeId);
+            $allSkus = array_values(array_unique(array_filter(array_merge($oldSkus, $currentSkus))));
+
+            if (! empty($order->daftra_invoice_id)) {
+                $previousInvoiceId = (int) $order->daftra_invoice_id;
+                $this->daftraController->deleteInvoice($previousInvoiceId);
+
+                OrderModel::withoutEvents(function () use ($order) {
+                    $order->daftra_invoice_id = null;
+                    $order->save();
+                });
+
+                Log::info("Daftra Resync: deleted previous Daftra Invoice #{$previousInvoiceId} for order #{$order->id}");
+            }
+
+            if (! empty($allSkus)) {
+                $this->daftraController->forgetLiveStockCache($allSkus, $storeId);
+            }
+
+            $clientId = $this->findOrCreateClient($order);
+
+            if (! $clientId) {
+                Log::error("Daftra Resync Failed: Could not find or create client for order #{$order->id}");
+
+                return;
+            }
+
+            $invoiceData = $this->prepareDaftraInvoicePayload($order, $clientId, $storeId, $items, []);
+            $response = $this->daftraController->createInvoice($invoiceData);
+
+            $daftraInvoiceId = $response['id']
+                ?? $response['data']['Invoice']['id']
+                ?? null;
+
+            if ($daftraInvoiceId) {
+                OrderModel::withoutEvents(function () use ($order, $daftraInvoiceId) {
+                    $order->daftra_invoice_id = $daftraInvoiceId;
+                    $order->save();
+                });
+
+                if (! $skipLocalInventoryTransfer) {
+                    $this->transferReservationAfterDaftraSync($order, $storeId);
+                }
+
+                if (! empty($allSkus)) {
+                    $this->daftraController->forgetLiveStockCache($allSkus, $storeId);
+                }
+
+                if (in_array($order->status ?? null, ['processing', 'completed'], true)) {
+                    $this->recordInvoicePayment($order, (int) $daftraInvoiceId);
+                }
+
+                Log::info("Successfully re-synced order #{$order->id} to Daftra Invoice #{$daftraInvoiceId}");
+            } else {
+                Log::error('Daftra Resync Failed: Could not get Invoice ID from response', ['response' => $response]);
+            }
+        } catch (\Exception $e) {
+            Log::error("Daftra Resync Exception for order #{$order->id}: ".$e->getMessage());
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Build Daftra invoice line items and collect involved SKUs for an order.
+     */
+    protected function buildDaftraOrderItems($order, int $storeId): array
+    {
+        if (method_exists($order, 'loadMissing')) {
+            $order->loadMissing('items.child');
+        }
+
+        $items = [];
+        $skus = [];
+        $rowNumber = 1;
+
+        foreach ($order->items as $item) {
+            $sku = trim((string) ($item->child?->sku ?: $item->sku));
+            if ($sku !== '') {
+                $skus[] = $sku;
+            }
+
+            $daftraProduct = $this->daftraController->findProductBySku($sku, $item->name);
+
+            if (! $daftraProduct) {
+                Log::warning("Daftra Sync: Product not found in Daftra for order #{$order->id}, SKU: {$sku}, Name: {$item->name}");
+            }
+
+            $productCode = ($daftraProduct && $daftraProduct['product_code'] !== '')
+                ? $daftraProduct['product_code']
+                : $sku;
+
+            $productName = ($daftraProduct && $daftraProduct['name'] !== '')
+                ? $daftraProduct['name']
+                : $item->name;
+
+            $items[] = $this->daftraController->buildInvoiceItem(
+                (string) $rowNumber++,
+                $productCode,
+                $item->price,
+                $item->qty_ordered,
+                $daftraProduct['id'] ?? null,
+                $item->discount_amount,
+                $storeId,
+                $productName
+            );
+        }
+
+        return [$items, $skus];
+    }
+
+    /**
+     * Assemble the Daftra invoice request payload for an order.
+     */
+    protected function prepareDaftraInvoicePayload($order, $clientId, int $storeId, array $items, array $payments): array
+    {
+        $invoiceDetails = [
+            'client_id' => $clientId,
+            'notes' => 'Bagisto Order #'.$order->id,
+            'discount' => 0,
+            'discount_amount' => 0,
+            'store_id' => $storeId,
+            'invoice_layout_id' => (int) config('daftra.invoice_layout_id', 13),
+            'shipping_amount' => $order->shipping_amount > 0 ? (float) $order->shipping_amount : null,
+        ];
+
+        return $this->daftraController->buildInvoiceData(
+            $invoiceDetails,
+            $items,
+            $payments,
+            $order->order_currency_code
+        );
     }
 
     /**

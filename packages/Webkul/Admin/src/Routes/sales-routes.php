@@ -28,6 +28,12 @@ Route::prefix('sales')->group(function () {
 
         Route::get('view/{id}', 'view')->name('admin.sales.invoices.view');
 
+        Route::get('search-products', 'searchProducts')->name('admin.sales.invoices.search_products');
+
+        Route::get('edit/{id}', 'edit')->name('admin.sales.invoices.edit');
+
+        Route::put('edit/{id}', 'update')->name('admin.sales.invoices.update');
+
         Route::post('send-duplicate-email/{id}', 'sendDuplicateEmail')->name('admin.sales.invoices.send_duplicate_email');
 
         Route::get('print/{id}', 'printInvoice')->name('admin.sales.invoices.print');
