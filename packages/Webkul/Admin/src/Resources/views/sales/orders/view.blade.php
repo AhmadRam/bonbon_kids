@@ -17,6 +17,16 @@
                 <span class="label-{{ $order->status }} text-sm mx-1.5">
                     @lang("admin::app.sales.orders.view.$order->status")
                 </span>
+
+                @if ($order->daftra_invoice_id)
+                    <span class="label-active mx-1 text-xs">
+                        @lang('admin::app.sales.orders.view.daftra-synced-badge', ['id' => $order->daftra_invoice_id])
+                    </span>
+                @elseif (! in_array($order->status, ['canceled', 'closed'], true))
+                    <span class="label-pending mx-1 text-xs">
+                        @lang('admin::app.sales.orders.view.daftra-not-synced-badge')
+                    </span>
+                @endif
             </div>
 
             {!! view_render_event('bagisto.admin.sales.order.title.after', ['order' => $order]) !!}
@@ -102,6 +112,45 @@
 
                     <a href="javascript:void(0);">
                         @lang('admin::app.sales.orders.view.cancel')
+                    </a>
+                </div>
+            @endif
+
+            @if (
+                empty($order->daftra_invoice_id)
+                && ! in_array($order->status, ['canceled', 'closed'], true)
+                && (
+                    bouncer()->hasPermission('sales.invoices.create')
+                    || bouncer()->hasPermission('sales.invoices.edit')
+                    || bouncer()->hasPermission('sales.orders.view')
+                )
+            )
+                <form
+                    method="POST"
+                    ref="createDaftraInvoiceForm"
+                    action="{{ route('admin.sales.orders.create_daftra_invoice', $order->id) }}"
+                >
+                    @csrf
+                </form>
+
+                <div
+                    class="transparent-button px-1 py-1.5 text-blue-600 hover:bg-gray-200 dark:hover:bg-gray-800"
+                    @click="$emitter.emit('open-confirm-modal', {
+                        message: '@lang('admin::app.sales.orders.view.create-daftra-confirm')',
+                        agree: () => {
+                            this.$refs['createDaftraInvoiceForm'].submit()
+                        }
+                    })"
+                >
+                    <span
+                        class="icon-sales text-2xl"
+                        role="presentation"
+                        tabindex="0"
+                    >
+                    </span>
+
+                    <a href="javascript:void(0);">
+                        @lang('admin::app.sales.orders.view.create-daftra-invoice')
                     </a>
                 </div>
             @endif

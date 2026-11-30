@@ -4,7 +4,7 @@ namespace Webkul\Admin\Services;
 
 use Illuminate\Support\Facades\DB;
 use Spatie\ResponseCache\Facades\ResponseCache;
-use Webkul\Daftra\Jobs\ResyncDaftraOrderJob;
+use Webkul\Daftra\Listeners\OrderListener;
 use Webkul\Product\Jobs\UpdateCreateInventoryIndex as UpdateCreateInventoryIndexJob;
 use Webkul\Product\Models\Product;
 use Webkul\Sales\Models\Invoice;
@@ -361,15 +361,27 @@ class InvoiceEditorService
             }
         }
 
-        $daftraQueued = false;
+        $daftraSynced = false;
+        $daftraError = null;
 
         if (
-            $hadDaftraInvoice
-            && ! empty($payload['sync_daftra'])
+            ! empty($payload['sync_daftra'])
             && (! empty(config('daftra.api_key')) || ! empty(config('daftra.client_secret')))
         ) {
-            ResyncDaftraOrderJob::dispatch($order->id, $oldSkus, true);
-            $daftraQueued = true;
+            try {
+                $order->refresh();
+
+                if ($hadDaftraInvoice) {
+                    app(OrderListener::class)->resyncOrderToDaftra($order, $oldSkus, true, true);
+                } else {
+                    app(OrderListener::class)->syncOrderToDaftra($order, true);
+                }
+
+                $order->refresh();
+                $daftraSynced = ! empty($order->daftra_invoice_id);
+            } catch (\Throwable $e) {
+                $daftraError = OrderListener::formatDaftraError($e);
+            }
         }
 
         $invoice->refresh();
@@ -377,7 +389,8 @@ class InvoiceEditorService
         return [
             'old_grand_total' => $oldGrandTotal,
             'new_grand_total' => (float) $invoice->base_grand_total,
-            'daftra_queued' => $daftraQueued,
+            'daftra_queued' => $daftraSynced,
+            'daftra_error' => $daftraError,
         ];
     }
 

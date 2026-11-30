@@ -11,10 +11,51 @@
         <div class="flex items-center justify-between gap-4 max-sm:flex-wrap">
             <p class="text-xl font-bold leading-6 text-gray-800 dark:text-white">
                 @lang('admin::app.sales.refunds.view.title', ['refund_id' => $refund->id])
+
+                @if ($refund->daftra_refund_id)
+                    <span class="label-active mx-1.5 text-xs">
+                        @lang('admin::app.sales.refunds.view.daftra-synced-badge', ['id' => $refund->daftra_refund_id])
+                    </span>
+                @else
+                    <span class="label-pending mx-1.5 text-xs">
+                        @lang('admin::app.sales.refunds.view.daftra-not-synced-badge')
+                    </span>
+                @endif
             </p>
 
-            <!-- Back Button -->
+            <!-- Actions & Back Button -->
             <div class="flex items-center gap-x-2.5">
+                @if (
+                    empty($refund->daftra_refund_id)
+                    && (
+                        bouncer()->hasPermission('sales.refunds.create')
+                        || bouncer()->hasPermission('sales.refunds.view')
+                    )
+                )
+                    <form
+                        method="POST"
+                        ref="createDaftraRefundForm"
+                        action="{{ route('admin.sales.refunds.create_daftra_refund', $refund->id) }}"
+                    >
+                        @csrf
+                    </form>
+
+                    <button
+                        type="button"
+                        class="secondary-button"
+                        @click="$emitter.emit('open-confirm-modal', {
+                            message: '@lang('admin::app.sales.refunds.view.create-daftra-confirm')',
+                            agree: () => {
+                                this.$refs['createDaftraRefundForm'].submit()
+                            }
+                        })"
+                    >
+                        <span class="text-xl icon-sales"></span>
+
+                        @lang('admin::app.sales.refunds.view.create-daftra-refund')
+                    </button>
+                @endif
+
                 <a
                     href="{{ route('admin.sales.refunds.index') }}"
                     class="transparent-button hover:bg-gray-200 dark:text-white dark:hover:bg-gray-800"

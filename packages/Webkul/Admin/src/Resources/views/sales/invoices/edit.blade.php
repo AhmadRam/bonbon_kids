@@ -44,12 +44,15 @@
             ];
         })->values();
 
+        $daftraConfigured = ! empty(config('daftra.api_key')) || ! empty(config('daftra.client_secret'));
+
         $editorConfig = [
             'items' => $initialItems,
             'shipping_amount' => round((float) $invoice->base_shipping_amount, 3),
             'phone' => (string) ($displayAddress?->phone ?? ''),
             'previous_grand_total' => round((float) $invoice->base_grand_total, 3),
             'has_daftra_invoice' => ! empty($order->daftra_invoice_id),
+            'daftra_configured' => $daftraConfigured,
             'daftra_invoice_id' => $order->daftra_invoice_id,
             'currency_symbol' => core()->currencySymbol($invoice->base_currency_code ?: core()->getBaseCurrencyCode()),
             'search_url' => route('admin.sales.invoices.search_products'),
@@ -69,6 +72,10 @@
                 @if ($order->daftra_invoice_id)
                     <span class="label-active mx-1 text-xs">
                         @lang('admin::app.sales.invoices.edit.daftra-synced-badge', ['id' => $order->daftra_invoice_id])
+                    </span>
+                @elseif ($daftraConfigured)
+                    <span class="label-pending mx-1 text-xs">
+                        @lang('admin::app.sales.invoices.edit.daftra-not-synced-badge')
                     </span>
                 @endif
             </p>
@@ -322,7 +329,7 @@
                             ></textarea>
                         </div>
 
-                        <div v-if="hasDaftraInvoice" class="mt-4 flex items-center gap-2">
+                        <div v-if="daftraConfigured" class="mt-4 flex items-center gap-2">
                             <input
                                 id="sync_daftra_checkbox"
                                 type="checkbox"
@@ -330,7 +337,12 @@
                                 style="width: 16px; height: 16px; cursor: pointer;"
                             >
                             <label for="sync_daftra_checkbox" class="text-sm font-medium text-gray-800 dark:text-gray-200" style="cursor: pointer;">
-                                @lang('admin::app.sales.invoices.edit.sync-daftra')
+                                <template v-if="hasDaftraInvoice">
+                                    @lang('admin::app.sales.invoices.edit.sync-daftra')
+                                </template>
+                                <template v-else>
+                                    @lang('admin::app.sales.invoices.edit.create-daftra-on-save')
+                                </template>
                             </label>
                         </div>
                     </div>
@@ -536,7 +548,8 @@
                         note: '',
                         previousGrandTotal: Number(invoiceEditorConfig.previous_grand_total || 0),
                         hasDaftraInvoice: Boolean(invoiceEditorConfig.has_daftra_invoice),
-                        syncDaftra: Boolean(invoiceEditorConfig.has_daftra_invoice),
+                        daftraConfigured: Boolean(invoiceEditorConfig.daftra_configured),
+                        syncDaftra: Boolean(invoiceEditorConfig.daftra_configured),
                         currencySymbol: invoiceEditorConfig.currency_symbol || '',
                         searchUrl: invoiceEditorConfig.search_url,
                         placeholderImage: invoiceEditorConfig.placeholder_image,

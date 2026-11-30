@@ -1021,3 +1021,10 @@ it('re-syncs an edited order to daftra by deleting the old invoice, creating a n
     });
     Http::assertSent(fn (Request $request) => $request->method() === 'POST' && str_contains($request->url(), '/api2/invoice_payments') && ($request->data()['InvoicePayment']['invoice_id'] ?? null) === 1050);
 });
+
+it('decodes unicode Daftra error JSON messages and rethrows when throwOnError is enabled', function () {
+    $rawError = 'خطأ في إنشاء الفاتورة: فشل في إنشاء الفاتورة: {"result":"failed","code":400,"message":["\u0627\u0644\u0643\u0645\u064a\u0629 \u063a\u064a\u0631 \u0645\u062a\u0648\u0641\u0631\u0629 #Y209 \u0627\u0644\u0643\u0645\u064a\u0629 \u0627\u0644\u0645\u062a\u0648\u0641\u0631\u0629 \u0647\u064a 0"],"error_type":"","extra_data":[]}';
+
+    expect(OrderListener::formatDaftraError(new RuntimeException($rawError)))
+        ->toBe('الكمية غير متوفرة #Y209 الكمية المتوفرة هي 0');
+});

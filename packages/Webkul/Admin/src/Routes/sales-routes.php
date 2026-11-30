@@ -59,6 +59,8 @@ Route::prefix('sales')->group(function () {
 
         Route::post('comment/{order_id}', 'comment')->name('admin.sales.orders.comment');
 
+        Route::post('create-daftra-invoice/{order_id}', 'createDaftraInvoice')->name('admin.sales.orders.create_daftra_invoice');
+
         Route::get('search', 'search')->name('admin.sales.orders.search');
     });
 
@@ -73,6 +75,8 @@ Route::prefix('sales')->group(function () {
         Route::post('update-totals/{order_id}', 'updateTotals')->name('admin.sales.refunds.update_totals');
 
         Route::get('view/{id}', 'view')->name('admin.sales.refunds.view');
+
+        Route::post('create-daftra-refund/{id}', 'createDaftraRefund')->name('admin.sales.refunds.create_daftra_refund');
     });
 
     /**

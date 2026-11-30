@@ -3,10 +3,12 @@
 namespace Webkul\Admin\Http\Controllers\Sales;
 
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 use Webkul\Admin\DataGrids\Sales\OrderRefundDataGrid;
 use Webkul\Admin\Http\Controllers\Controller;
+use Webkul\Daftra\Listeners\OrderListener;
 use Webkul\Sales\Exceptions\InvalidRefundQuantityException;
 use Webkul\Sales\Jobs\CreateDaftraOrderRefund;
 use Webkul\Sales\Repositories\OrderItemRepository;
@@ -149,5 +151,55 @@ class RefundController extends Controller
         $refund = $this->refundRepository->findOrFail($id);
 
         return view('admin::sales.refunds.view', compact('refund'));
+    }
+
+    /**
+     * Manually push an unsynced refund receipt to Daftra and surface any Daftra errors.
+     *
+     * @return RedirectResponse
+     */
+    public function createDaftraRefund(int $id)
+    {
+        if (
+            ! bouncer()->hasPermission('sales.refunds.create')
+            && ! bouncer()->hasPermission('sales.refunds.view')
+        ) {
+            abort(401, 'This action is unauthorized');
+        }
+
+        $refund = $this->refundRepository->findOrFail($id);
+
+        if (! empty($refund->daftra_refund_id)) {
+            session()->flash(
+                'warning',
+                trans('admin::app.sales.refunds.view.daftra-already-synced', ['id' => $refund->daftra_refund_id])
+            );
+
+            return redirect()->back();
+        }
+
+        try {
+            CreateDaftraOrderRefund::dispatchSync($refund->order_id, $refund->id);
+
+            $refund->refresh();
+
+            if ($refund->daftra_refund_id) {
+                session()->flash(
+                    'success',
+                    trans('admin::app.sales.refunds.view.daftra-create-success', ['id' => $refund->daftra_refund_id])
+                );
+            } else {
+                session()->flash('warning', trans('admin::app.sales.refunds.view.daftra-create-empty'));
+            }
+        } catch (\Throwable $e) {
+            session()->flash(
+                'error',
+                trans('admin::app.sales.refunds.view.daftra-create-error', [
+                    'reason' => OrderListener::formatDaftraError($e),
+                ])
+            );
+        }
+
+        return redirect()->back();
     }
 }

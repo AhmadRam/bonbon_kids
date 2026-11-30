@@ -27,9 +27,33 @@ class OrderListener
     }
 
     /**
+     * Format a Daftra exception message into clean human-readable text by decoding embedded JSON message arrays.
+     */
+    public static function formatDaftraError(\Throwable $e): string
+    {
+        $raw = trim($e->getMessage());
+
+        if (preg_match('/\{.*\}$/s', $raw, $matches)) {
+            $decoded = json_decode($matches[0], true);
+
+            if (is_array($decoded) && isset($decoded['message'])) {
+                $messages = is_array($decoded['message'])
+                    ? implode(' — ', array_map('strval', $decoded['message']))
+                    : (string) $decoded['message'];
+
+                if (trim($messages) !== '') {
+                    return trim($messages);
+                }
+            }
+        }
+
+        return $raw;
+    }
+
+    /**
      * @param  Order  $order
      */
-    public function syncOrderToDaftra($order)
+    public function syncOrderToDaftra($order, bool $throwOnError = false)
     {
         if (empty(config('daftra.api_key')) && empty(config('daftra.client_secret'))) {
             return;
@@ -67,6 +91,10 @@ class OrderListener
 
             if (! $clientId) {
                 Log::error("Daftra Sync Failed: Could not find or create client for order #{$order->id}");
+
+                if ($throwOnError) {
+                    throw new \RuntimeException('تعذّر إيجاد أو إنشاء العميل في دفترة.');
+                }
 
                 return;
             }
@@ -113,6 +141,10 @@ class OrderListener
 
         } catch (\Exception $e) {
             Log::error("Daftra Sync Exception for order #{$order->id}: ".$e->getMessage());
+
+            if ($throwOnError) {
+                throw $e;
+            }
         } finally {
             $lock->release();
         }
@@ -125,7 +157,7 @@ class OrderListener
      *
      * @param  Order|object  $order
      */
-    public function resyncOrderToDaftra($order, array $oldSkus = [], bool $skipLocalInventoryTransfer = true): void
+    public function resyncOrderToDaftra($order, array $oldSkus = [], bool $skipLocalInventoryTransfer = true, bool $throwOnError = false): void
     {
         if (empty(config('daftra.api_key')) && empty(config('daftra.client_secret'))) {
             return;
@@ -179,6 +211,10 @@ class OrderListener
             if (! $clientId) {
                 Log::error("Daftra Resync Failed: Could not find or create client for order #{$order->id}");
 
+                if ($throwOnError) {
+                    throw new \RuntimeException('تعذّر إيجاد أو إنشاء العميل في دفترة.');
+                }
+
                 return;
             }
 
@@ -213,6 +249,10 @@ class OrderListener
             }
         } catch (\Exception $e) {
             Log::error("Daftra Resync Exception for order #{$order->id}: ".$e->getMessage());
+
+            if ($throwOnError) {
+                throw $e;
+            }
         } finally {
             $lock->release();
         }

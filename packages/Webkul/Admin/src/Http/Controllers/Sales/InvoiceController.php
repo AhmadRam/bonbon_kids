@@ -213,12 +213,21 @@ class InvoiceController extends Controller
             auth()->guard('admin')->user()?->name
         );
 
-        session()->flash(
-            'success',
-            $result['daftra_queued']
-                ? trans('admin::app.sales.invoices.edit.update-success-daftra')
-                : trans('admin::app.sales.invoices.edit.update-success')
-        );
+        if (! empty($result['daftra_error'])) {
+            session()->flash(
+                'warning',
+                trans('admin::app.sales.invoices.edit.daftra-sync-failed-warning', [
+                    'reason' => $result['daftra_error'],
+                ])
+            );
+        } else {
+            session()->flash(
+                'success',
+                $result['daftra_queued']
+                    ? trans('admin::app.sales.invoices.edit.update-success-daftra')
+                    : trans('admin::app.sales.invoices.edit.update-success')
+            );
+        }
 
         if ($request->boolean('save_and_print')) {
             return redirect()->route('admin.sales.invoices.print', $invoice->id);

@@ -3,6 +3,7 @@
 namespace Webkul\Admin\Http\Controllers\Sales;
 
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,7 @@ use Webkul\Admin\Http\Resources\CartResource;
 use Webkul\Checkout\Facades\Cart;
 use Webkul\Checkout\Repositories\CartRepository;
 use Webkul\Customer\Repositories\CustomerGroupRepository;
+use Webkul\Daftra\Listeners\OrderListener;
 use Webkul\Sales\Repositories\OrderCommentRepository;
 use Webkul\Sales\Repositories\OrderRepository;
 use Webkul\Sales\Transformers\OrderResource;
@@ -262,5 +264,62 @@ class OrderController extends Controller
         if (! $cart->payment) {
             throw new \Exception(trans('admin::app.sales.orders.create.specify-payment-method'));
         }
+    }
+
+    /**
+     * Manually sync an unsynced order invoice to Daftra and report any Daftra validation/stock errors directly.
+     *
+     * @return RedirectResponse
+     */
+    public function createDaftraInvoice(int $orderId)
+    {
+        if (
+            ! bouncer()->hasPermission('sales.invoices.create')
+            && ! bouncer()->hasPermission('sales.invoices.edit')
+            && ! bouncer()->hasPermission('sales.orders.view')
+        ) {
+            abort(401, 'This action is unauthorized');
+        }
+
+        $order = $this->orderRepository->findOrFail($orderId);
+
+        if (! empty($order->daftra_invoice_id)) {
+            session()->flash(
+                'warning',
+                trans('admin::app.sales.orders.view.daftra-already-synced', ['id' => $order->daftra_invoice_id])
+            );
+
+            return redirect()->back();
+        }
+
+        if (in_array($order->status, ['canceled', 'closed'], true)) {
+            session()->flash('error', trans('admin::app.sales.orders.view.daftra-canceled-error'));
+
+            return redirect()->back();
+        }
+
+        try {
+            app(OrderListener::class)->syncOrderToDaftra($order, true);
+
+            $order->refresh();
+
+            if ($order->daftra_invoice_id) {
+                session()->flash(
+                    'success',
+                    trans('admin::app.sales.orders.view.daftra-create-success', ['id' => $order->daftra_invoice_id])
+                );
+            } else {
+                session()->flash('warning', trans('admin::app.sales.orders.view.daftra-create-empty'));
+            }
+        } catch (\Throwable $e) {
+            session()->flash(
+                'error',
+                trans('admin::app.sales.orders.view.daftra-create-error', [
+                    'reason' => OrderListener::formatDaftraError($e),
+                ])
+            );
+        }
+
+        return redirect()->back();
     }
 }
