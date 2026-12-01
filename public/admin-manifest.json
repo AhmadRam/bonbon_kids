@@ -1,0 +1,26 @@
+{
+    "id": "/admin/",
+    "name": "Bonbon Admin",
+    "short_name": "Bonbon Admin",
+    "description": "Bonbon Store Admin Dashboard",
+    "start_url": "/admin/dashboard",
+    "scope": "/admin/",
+    "display": "standalone",
+    "orientation": "portrait-primary",
+    "background_color": "#ffffff",
+    "theme_color": "#111827",
+    "icons": [
+        {
+            "src": "/images/pwa-icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/images/pwa-icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ]
+}

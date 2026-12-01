@@ -587,11 +587,14 @@
             </x-slot>
 
             <!-- Notification Content -->
-            <x-slot:content class="min-w-[250px] max-w-[250px] !p-0">
+            <x-slot:content class="min-w-[290px] max-w-[320px] !p-0">
                 <!-- Header -->
                 <div class="border-b p-3 text-base font-semibold text-gray-600 dark:border-gray-800 dark:text-gray-300">
                     @lang('admin::app.notifications.title', ['read' => 0])
                 </div>
+
+                <!-- Device Push Notification Controls -->
+                <v-push-notification-controls :compact="true"></v-push-notification-controls>
 
                 <!-- Content -->
                 <div class="grid">
@@ -816,3 +819,5 @@
         });
     </script>
 @endpushOnce
+
+<x-admin::notifications.push-controls :render-tag="false" />

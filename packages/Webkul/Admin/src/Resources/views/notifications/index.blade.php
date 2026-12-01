@@ -5,6 +5,9 @@
 
     {!! view_render_event('bagisto.admin.marketing.notifications.create.before') !!}
 
+    <!-- Push Notification Controls -->
+    <x-admin::notifications.push-controls :compact="false" />
+
     <!-- Vue Component -->
     <v-notification-list>
         <!-- Shimmer Effect -->

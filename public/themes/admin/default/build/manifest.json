@@ -264,7 +264,7 @@
     "isDynamicEntry": true
   },
   "src/Resources/assets/css/app.css": {
-    "file": "assets/app-B1isUbUh.css",
+    "file": "assets/app-Am6PemWE.css",
     "src": "src/Resources/assets/css/app.css",
     "isEntry": true
   },
@@ -275,6 +275,10 @@
   "src/Resources/assets/images/average-orders.svg": {
     "file": "assets/average-orders-UpY6pgyW.svg",
     "src": "src/Resources/assets/images/average-orders.svg"
+  },
+  "src/Resources/assets/images/company-logo.png": {
+    "file": "assets/company-logo-DXI62_5-.png",
+    "src": "src/Resources/assets/images/company-logo.png"
   },
   "src/Resources/assets/images/configuration/default-menu.svg": {
     "file": "assets/default-menu-Dj-Oltdo.svg",
@@ -469,7 +473,7 @@
     "src": "src/Resources/assets/images/unpaid-invoices.svg"
   },
   "src/Resources/assets/js/app.js": {
-    "file": "assets/app-BUNjfXgM.js",
+    "file": "assets/app-BZipUTzn.js",
     "name": "app",
     "src": "src/Resources/assets/js/app.js",
     "isEntry": true,
