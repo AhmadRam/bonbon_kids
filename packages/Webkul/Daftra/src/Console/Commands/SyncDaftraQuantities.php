@@ -222,7 +222,8 @@ class SyncDaftraQuantities extends Command
                     $products = $this->productRepository
                         ->with(['inventories', 'ordered_inventories', 'inventory_indices'])
                         ->whereIn('type', ['simple', 'virtual'])
-                        ->findWhereIn('id', $chunkIds);
+                        ->whereIn('id', $chunkIds)
+                        ->get();
 
                     if ($products->isNotEmpty()) {
                         $inventoryIndexer->reindexBatch($products);

@@ -221,7 +221,8 @@ class CheckoutStockVerifier
         $products = $this->productRepository
             ->with(['inventories', 'ordered_inventories', 'inventory_indices'])
             ->whereIn('type', ['simple', 'virtual'])
-            ->findWhereIn('id', array_keys($quantitiesByProductId));
+            ->whereIn('id', array_keys($quantitiesByProductId))
+            ->get();
 
         if ($products->isNotEmpty()) {
             $this->inventoryIndexer->reindexBatch($products);
