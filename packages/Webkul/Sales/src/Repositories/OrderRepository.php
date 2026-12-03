@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Webkul\CartRule\Exceptions\CouponUsageLimitExceededException;
 use Webkul\Core\Eloquent\Repository;
+use Webkul\Product\Exceptions\InsufficientProductInventoryException;
+use Webkul\Product\Models\ProductProxy;
 use Webkul\Product\Repositories\ProductCustomizableOptionRepository;
 use Webkul\Sales\Contracts\Order as OrderContract;
 use Webkul\Sales\Generators\OrderSequencer;
@@ -64,6 +66,8 @@ class OrderRepository extends Repository
         try {
             Event::dispatch('checkout.order.save.before', [$data]);
 
+            $this->assertSufficientInventoryWithLock($data);
+
             $data['status'] = Order::STATUS_PENDING;
 
             $order = $this->model->create(array_merge($data, ['increment_id' => $this->generateIncrementId()]));
@@ -102,10 +106,13 @@ class OrderRepository extends Repository
             DB::rollBack();
 
             /**
-             * Do not retry when coupon usage limits are exceeded — this is a
-             * definitive business-logic failure, not a transient DB error.
+             * Do not retry when coupon usage limits or stock limits are exceeded —
+             * these are definitive business-logic failures, not transient DB errors.
              */
-            if ($e instanceof CouponUsageLimitExceededException) {
+            if (
+                $e instanceof CouponUsageLimitExceededException
+                || $e instanceof InsufficientProductInventoryException
+            ) {
                 throw $e;
             }
 
@@ -423,5 +430,122 @@ class OrderRepository extends Repository
         return $orderOrId instanceof Order
             ? $orderOrId
             : $this->findOrFail($orderOrId);
+    }
+
+    /**
+     * Enforce atomic row-level stock verification inside the order creation transaction
+     * so concurrent checkouts or stale carts can never oversell active channel stock.
+     *
+     * @throws InsufficientProductInventoryException
+     */
+    protected function assertSufficientInventoryWithLock(array $data): void
+    {
+        if ((bool) core()->getConfigData('catalog.inventory.stock_options.back_orders')) {
+            return;
+        }
+
+        $requestedByProduct = [];
+
+        foreach ($data['items'] ?? [] as $item) {
+            if (! empty($item['children']) && is_array($item['children'])) {
+                foreach ($item['children'] as $child) {
+                    $productId = (int) ($child['product_id'] ?? 0);
+                    $qty = (int) ($child['qty_ordered'] ?? $item['qty_ordered'] ?? 0);
+
+                    if ($productId > 0 && $qty > 0) {
+                        $requestedByProduct[$productId] = ($requestedByProduct[$productId] ?? 0) + $qty;
+                    }
+                }
+            } else {
+                $productId = (int) ($item['product_id'] ?? 0);
+                $qty = (int) ($item['qty_ordered'] ?? 0);
+
+                if ($productId > 0 && $qty > 0) {
+                    $requestedByProduct[$productId] = ($requestedByProduct[$productId] ?? 0) + $qty;
+                }
+            }
+        }
+
+        if (empty($requestedByProduct)) {
+            return;
+        }
+
+        $channelId = (int) ($data['channel_id'] ?? core()->getCurrentChannel()?->id ?? 0);
+
+        if ($channelId <= 0) {
+            return;
+        }
+
+        $sourceIds = DB::table('channel_inventory_sources')
+            ->join('inventory_sources', 'inventory_sources.id', '=', 'channel_inventory_sources.inventory_source_id')
+            ->where('channel_inventory_sources.channel_id', $channelId)
+            ->where('inventory_sources.status', 1)
+            ->pluck('inventory_sources.id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        if (empty($sourceIds)) {
+            return;
+        }
+
+        $productModelClass = ProductProxy::modelClass();
+        $products = $productModelClass::query()
+            ->whereIn('id', array_keys($requestedByProduct))
+            ->get();
+
+        $stockableRequested = [];
+
+        foreach ($products as $product) {
+            if ($product->isStockable() && $product->manage_stock) {
+                $stockableRequested[(int) $product->id] = $requestedByProduct[(int) $product->id];
+            }
+        }
+
+        if (empty($stockableRequested)) {
+            return;
+        }
+
+        $productIds = array_keys($stockableRequested);
+        sort($productIds);
+
+        $inventoryTotals = DB::table('product_inventories')
+            ->whereIn('product_id', $productIds)
+            ->whereIn('inventory_source_id', $sourceIds)
+            ->orderBy('product_id')
+            ->orderBy('inventory_source_id')
+            ->lockForUpdate()
+            ->get(['product_id', 'qty'])
+            ->groupBy('product_id')
+            ->map(fn ($rows) => $rows->sum(fn ($row) => (int) $row->qty));
+
+        $orderedTotals = DB::table('product_ordered_inventories')
+            ->whereIn('product_id', $productIds)
+            ->where('channel_id', $channelId)
+            ->orderBy('product_id')
+            ->lockForUpdate()
+            ->get(['product_id', 'qty'])
+            ->groupBy('product_id')
+            ->map(fn ($rows) => $rows->sum(fn ($row) => (int) $row->qty));
+
+        $isCapturedGatewayOrder = ! empty($data['payment']['additional']['upayments_track_id']);
+
+        foreach ($stockableRequested as $productId => $requestedQty) {
+            $available = (int) ($inventoryTotals[$productId] ?? 0) - (int) ($orderedTotals[$productId] ?? 0);
+
+            if ($available < $requestedQty) {
+                if ($isCapturedGatewayOrder) {
+                    Log::warning('OrderRepository: captured gateway payment completed despite stock race condition', [
+                        'product_id' => $productId,
+                        'requested' => $requestedQty,
+                        'available' => $available,
+                        'track_id' => $data['payment']['additional']['upayments_track_id'],
+                    ]);
+
+                    continue;
+                }
+
+                throw new InsufficientProductInventoryException(trans('product::app.checkout.cart.inventory-warning'));
+            }
+        }
     }
 }

@@ -1003,7 +1003,17 @@
                                 }
 
                                 this.isLoading = false;
-                            }).catch(error => this.isLoading = false);
+                            }).catch(error => {
+                                if (error.response?.data?.data) {
+                                    this.cart = error.response.data.data;
+                                }
+
+                                if (error.response?.data?.message) {
+                                    this.$emitter.emit('add-flash', { type: 'warning', message: error.response.data.message });
+                                }
+
+                                this.isLoading = false;
+                            });
                     },
 
                     getCompareItemsStorageKey() {

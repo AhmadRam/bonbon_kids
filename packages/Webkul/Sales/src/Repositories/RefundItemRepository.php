@@ -29,7 +29,17 @@ class RefundItemRepository extends Repository
             return;
         }
 
-        if (! $product->manage_stock) {
+        if (! $product->manage_stock || $quantity <= 0) {
+            return;
+        }
+
+        $isSyncedToDaftra = ! empty($orderItem->order?->daftra_invoice_id);
+
+        if ($isSyncedToDaftra && $orderItem->getTypeInstance()->isStockable()) {
+            $targetSourceId = $inventorySourceId ?: (int) config('daftra.store_id', 2);
+
+            $this->incrementProductSourceInventory($product, (int) $targetSourceId, $quantity);
+
             return;
         }
 
@@ -65,14 +75,7 @@ class RefundItemRepository extends Repository
 
                     $totalShippedQtyToRefund = $totalShippedQtyToRefund > $shippedQty ? $totalShippedQtyToRefund - $shippedQty : 0;
 
-                    $inventory = $product->inventories()
-                        //  ->where('vendor_id', $data['vendor_id'])
-                        ->where('inventory_source_id', $targetInventorySourceId)
-                        ->first();
-
-                    if ($inventory) {
-                        $inventory->update(['qty' => $inventory->qty + $shippedQtyToRefund]);
-                    }
+                    $this->incrementProductSourceInventory($product, (int) $targetInventorySourceId, $shippedQtyToRefund);
                 }
 
                 $quantity -= $totalShippedQtyToRefund;
@@ -81,23 +84,21 @@ class RefundItemRepository extends Repository
             ! $orderItem->getTypeInstance()->isStockable()
             && $orderItem->getTypeInstance()->showQuantityBox()
         ) {
-            $inventoryQuery = $orderItem->product->inventories();
-
             if ($inventorySourceId) {
-                $inventoryQuery->where('inventory_source_id', $inventorySourceId);
+                $this->incrementProductSourceInventory($product, (int) $inventorySourceId, $quantity);
             } else {
-                $inventoryQuery->whereIn('inventory_source_id', $orderItem->order->channel->inventory_sources()->pluck('id'))
-                    ->orderBy('qty', 'desc');
-            }
+                $inventory = $orderItem->product->inventories()
+                    ->whereIn('inventory_source_id', $orderItem->order->channel->inventory_sources()->pluck('id'))
+                    ->orderBy('qty', 'desc')
+                    ->first();
 
-            $inventory = $inventoryQuery->first();
-
-            if ($inventory) {
-                $inventory->update(['qty' => $inventory->qty + $quantity]);
+                if ($inventory) {
+                    $inventory->update(['qty' => $inventory->qty + $quantity]);
+                }
             }
         }
 
-        if ($quantity) {
+        if ($quantity > 0) {
             $orderedInventory = $product->ordered_inventories()
                 ->where('channel_id', $orderItem->order->channel->id)
                 ->first();
@@ -111,6 +112,31 @@ class RefundItemRepository extends Repository
             }
 
             $orderedInventory->update(['qty' => $qty]);
+        }
+    }
+
+    /**
+     * Increment or create the product_inventories record for a specific warehouse.
+     */
+    protected function incrementProductSourceInventory($product, int $inventorySourceId, $qty): void
+    {
+        if ($inventorySourceId <= 0 || $qty <= 0) {
+            return;
+        }
+
+        $inventory = $product->inventories()
+            ->where('inventory_source_id', $inventorySourceId)
+            ->where('vendor_id', 0)
+            ->first();
+
+        if ($inventory) {
+            $inventory->update(['qty' => $inventory->qty + $qty]);
+        } else {
+            $product->inventories()->create([
+                'inventory_source_id' => $inventorySourceId,
+                'vendor_id' => 0,
+                'qty' => $qty,
+            ]);
         }
     }
 }

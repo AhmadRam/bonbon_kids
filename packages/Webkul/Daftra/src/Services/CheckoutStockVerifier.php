@@ -80,8 +80,8 @@ class CheckoutStockVerifier
         }
 
         $storeId = (int) config('daftra.store_id', 2);
-        $timeout = (float) config('daftra.checkout_stock_timeout', 2.5);
-        $connectTimeout = (float) config('daftra.checkout_stock_connect_timeout', 1.5);
+        $timeout = (float) config('daftra.checkout_stock_timeout', 4.5);
+        $connectTimeout = (float) config('daftra.checkout_stock_connect_timeout', 2.0);
 
         $skuRequests = array_map(
             fn (array $entry): array => ['sku' => $entry['sku']],

@@ -143,6 +143,19 @@
                                     <p class="text-gray-600 dark:text-gray-300">
                                         @lang('admin::app.sales.refunds.view.qty', ['qty' => $item->qty])
                                     </p>
+
+                                    @php
+                                        $itemWarehouseName = $item->inventory_source?->name ?? $refund->inventory_source?->name;
+                                    @endphp
+
+                                    @if ($itemWarehouseName)
+                                        <p
+                                            class="text-gray-600 dark:text-gray-300"
+                                            v-pre
+                                        >
+                                            @lang('admin::app.sales.refunds.view.warehouse', ['warehouse' => $itemWarehouseName])
+                                        </p>
+                                    @endif
                                 </div>
                             </div>
 

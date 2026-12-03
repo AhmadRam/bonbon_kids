@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
 use Webkul\Checkout\Facades\Cart;
 use Webkul\Checkout\Repositories\CartRepository;
+use Webkul\Daftra\Services\CheckoutStockVerifier;
 use Webkul\Sales\Models\Order;
 use Webkul\Sales\Repositories\InvoiceRepository;
 use Webkul\Sales\Repositories\OrderRepository;
@@ -73,6 +74,26 @@ class StandardController extends Controller
 
         if (! $gateway->hasValidCredentials()) {
             session()->flash('error', trans('upayments::app.response.provide-credentials'));
+
+            return redirect()->route('shop.checkout.cart.index');
+        }
+
+        Cart::collectTotals();
+        $cart = Cart::getCart();
+
+        if (! $cart || Cart::hasError()) {
+            $errors = Cart::getErrors();
+
+            session()->flash('error', $errors['message'] ?? trans('shop::app.checkout.cart.inventory-warning'));
+
+            return redirect()->route('shop.checkout.cart.index');
+        }
+
+        $stockVerifier = app(CheckoutStockVerifier::class);
+        $stockShortages = $stockVerifier->verifyCart($cart);
+
+        if (! empty($stockShortages)) {
+            session()->flash('error', $stockVerifier->formatShortageMessage($stockShortages));
 
             return redirect()->route('shop.checkout.cart.index');
         }

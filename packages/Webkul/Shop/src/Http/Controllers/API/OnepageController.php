@@ -11,6 +11,7 @@ use Webkul\Checkout\Facades\Cart;
 use Webkul\Customer\Repositories\CustomerRepository;
 use Webkul\Daftra\Services\CheckoutStockVerifier;
 use Webkul\Payment\Facades\Payment;
+use Webkul\Product\Exceptions\InsufficientProductInventoryException;
 use Webkul\Sales\Repositories\OrderRepository;
 use Webkul\Sales\Transformers\OrderResource;
 use Webkul\Shipping\Facades\Shipping;
@@ -131,8 +132,11 @@ class OnepageController extends APIController
             || ! $validatedData['payment']
             || ! Cart::savePaymentMethod($validatedData['payment'])
         ) {
+            $errors = Cart::getErrors();
+
             return response()->json([
                 'redirect_url' => route('shop.checkout.cart.index'),
+                'message' => $errors['message'] ?? trans('shop::app.checkout.cart.inventory-warning'),
             ], Response::HTTP_FORBIDDEN);
         }
 
@@ -186,6 +190,10 @@ class OnepageController extends APIController
                 }
 
                 if (Cart::hasError()) {
+                    $errors = Cart::getErrors();
+
+                    session()->flash('warning', $errors['message'] ?? trans('shop::app.checkout.cart.inventory-warning'));
+
                     return new JsonResource([
                         'redirect' => true,
                         'redirect_url' => route('shop.checkout.cart.index'),
@@ -224,6 +232,10 @@ class OnepageController extends APIController
 
                 try {
                     $order = $this->orderRepository->create($data);
+                } catch (InsufficientProductInventoryException $e) {
+                    return response()->json([
+                        'message' => $e->getMessage(),
+                    ], Response::HTTP_UNPROCESSABLE_ENTITY);
                 } catch (CouponUsageLimitExceededException $e) {
                     cart()->removeCouponCode();
 

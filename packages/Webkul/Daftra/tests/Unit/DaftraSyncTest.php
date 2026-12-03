@@ -1028,3 +1028,168 @@ it('decodes unicode Daftra error JSON messages and rethrows when throwOnError is
     expect(OrderListener::formatDaftraError(new RuntimeException($rawError)))
         ->toBe('الكمية غير متوفرة #Y209 الكمية المتوفرة هي 0');
 });
+
+it('syncs partial item-level refund with independent per-item store_id to daftra', function () {
+    Http::fake(function (Request $request) {
+        $url = $request->url();
+
+        if (str_contains($url, '/api2/products.json')) {
+            $sku = $request['product_code'] ?? '';
+
+            if ($sku === 'ITEM-SHWAIKH') {
+                return Http::response([
+                    'data' => [
+                        ['Product' => ['id' => '501', 'product_code' => 'ITEM-SHWAIKH', 'name' => 'صنف الشويخ']],
+                    ],
+                ], 200);
+            }
+
+            if ($sku === 'ITEM-SHARQ') {
+                return Http::response([
+                    'data' => [
+                        ['Product' => ['id' => '502', 'product_code' => 'ITEM-SHARQ', 'name' => 'صنف شرق']],
+                    ],
+                ], 200);
+            }
+        }
+
+        if (str_contains($url, '/api2/refund_receipts') && $request->method() === 'POST') {
+            return Http::response(['id' => 912], 200);
+        }
+
+        return Http::response([], 404);
+    });
+
+    $order = (object) [
+        'id' => 33,
+        'increment_id' => '33',
+        'daftra_invoice_id' => 639,
+        'order_currency_code' => 'KWD',
+        'customer_email' => 'customer@example.com',
+        'payment' => (object) ['method' => 'upayments_knet'],
+    ];
+
+    $refund = new class
+    {
+        public int $id = 77;
+
+        public ?int $inventory_source_id = 1;
+
+        public float $base_shipping_amount = 0.0;
+
+        public float $base_adjustment_refund = 0.0;
+
+        public float $base_grand_total = 5.5;
+
+        public mixed $inventory_source = null;
+
+        public array $items = [];
+
+        public ?int $daftra_refund_id = null;
+
+        public bool $saved = false;
+
+        public function __construct()
+        {
+            $this->inventory_source = (object) ['id' => 1, 'name' => 'Shwaikh Store'];
+            $this->items = [
+                (object) [
+                    'child' => null,
+                    'order_item' => null,
+                    'sku' => 'ITEM-SHWAIKH',
+                    'name' => 'صنف الشويخ',
+                    'base_price' => 2.5,
+                    'qty' => 1,
+                    'base_discount_amount' => 0,
+                    'base_tax_amount' => 0,
+                    'inventory_source_id' => 1,
+                    'inventory_source' => (object) ['id' => 1, 'name' => 'Shwaikh Store'],
+                ],
+                (object) [
+                    'child' => null,
+                    'order_item' => null,
+                    'sku' => 'ITEM-SHARQ',
+                    'name' => 'صنف شرق',
+                    'base_price' => 3.0,
+                    'qty' => 1,
+                    'base_discount_amount' => 0,
+                    'base_tax_amount' => 0,
+                    'inventory_source_id' => 2,
+                    'inventory_source' => (object) ['id' => 2, 'name' => 'Sharq Store'],
+                ],
+                (object) [
+                    'child' => null,
+                    'order_item' => null,
+                    'sku' => 'UNSELECTED-ITEM',
+                    'name' => 'صنف غير مسترجع',
+                    'base_price' => 9.0,
+                    'qty' => 0,
+                    'base_discount_amount' => 0,
+                    'base_tax_amount' => 0,
+                    'inventory_source_id' => 2,
+                ],
+            ];
+        }
+
+        public function loadMissing(string ...$relations): self
+        {
+            return $this;
+        }
+
+        public function save(): bool
+        {
+            $this->saved = true;
+
+            return true;
+        }
+    };
+
+    $address = (object) [
+        'first_name' => 'أحمد',
+        'last_name' => 'الكندري',
+        'email' => 'customer@example.com',
+        'address1' => 'Block 2',
+        'address2' => '',
+        'postcode' => '',
+        'city' => 'شرق',
+        'state' => 'asimah',
+        'country' => 'KW',
+    ];
+
+    $job = new class($order->id, $refund->id) extends CreateDaftraOrderRefund
+    {
+        public function executeRefund($order, $refund, $address, int $clientId, DaftraController $service)
+        {
+            $this->daftraService = $service;
+
+            return $this->createRefund($order, $refund, $address, $clientId);
+        }
+    };
+
+    $job->executeRefund($order, $refund, $address, 77, app(DaftraController::class));
+
+    expect($refund->daftra_refund_id)->toBe(912);
+    expect($refund->saved)->toBeTrue();
+
+    Http::assertSent(function (Request $request) {
+        if (! str_contains($request->url(), '/api2/refund_receipts') || $request->method() !== 'POST') {
+            return false;
+        }
+
+        $payload = $request->data();
+        $receipt = $payload['RefundReceipt'] ?? [];
+        $items = $payload['InvoiceItem'] ?? [];
+
+        return ($receipt['store_id'] ?? null) === 1
+            && ($receipt['shipping_amount'] ?? null) === null
+            && count($items) === 2
+            && $items[0]['description'] === 'ITEM-SHWAIKH'
+            && $items[0]['product_id'] === 501
+            && $items[0]['store_id'] === 1
+            && $items[1]['description'] === 'ITEM-SHARQ'
+            && $items[1]['product_id'] === 502
+            && $items[1]['store_id'] === 2
+            && str_contains((string) ($receipt['notes'] ?? ''), 'Shwaikh Store')
+            && str_contains((string) ($receipt['notes'] ?? ''), 'Sharq Store');
+    });
+});

@@ -13,7 +13,7 @@ return [
     'upayments_treasury_id' => (int) env('DAFTRA_UPAYMENTS_TREASURY_ID', 3),
     'default_treasury_id' => (int) env('DAFTRA_DEFAULT_TREASURY_ID', 1),
     'checkout_stock_check' => (bool) env('DAFTRA_CHECKOUT_STOCK_CHECK', true),
-    'checkout_stock_timeout' => (float) env('DAFTRA_CHECKOUT_STOCK_TIMEOUT', 2.5),
-    'checkout_stock_connect_timeout' => (float) env('DAFTRA_CHECKOUT_STOCK_CONNECT_TIMEOUT', 1.5),
+    'checkout_stock_timeout' => (float) env('DAFTRA_CHECKOUT_STOCK_TIMEOUT', 4.5),
+    'checkout_stock_connect_timeout' => (float) env('DAFTRA_CHECKOUT_STOCK_CONNECT_TIMEOUT', 2.0),
     'checkout_stock_cache_ttl' => (int) env('DAFTRA_CHECKOUT_STOCK_CACHE_TTL', 20),
 ];

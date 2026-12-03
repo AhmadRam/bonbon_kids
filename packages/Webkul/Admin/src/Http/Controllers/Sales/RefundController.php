@@ -73,12 +73,24 @@ class RefundController extends Controller
             'refund.items' => 'array',
             'refund.items.*' => 'required|numeric|min:0',
             'refund.inventory_source_id' => 'nullable|exists:inventory_sources,id',
+            'refund.item_sources' => 'nullable|array',
+            'refund.item_sources.*' => 'nullable|exists:inventory_sources,id',
         ]);
 
         $data = request()->all();
 
-        if (! isset($data['refund']['shipping'])) {
-            $data['refund']['shipping'] = 0;
+        $data['refund']['shipping'] = (float) ($data['refund']['shipping'] ?? 0);
+        $data['refund']['adjustment_refund'] = (float) ($data['refund']['adjustment_refund'] ?? 0);
+        $data['refund']['adjustment_fee'] = (float) ($data['refund']['adjustment_fee'] ?? 0);
+
+        $maxShipping = max(0, (float) $order->base_shipping_invoiced - (float) $order->base_shipping_refunded);
+
+        if ($data['refund']['shipping'] > $maxShipping + 0.0001) {
+            session()->flash('error', trans('admin::app.sales.refunds.create.refund-limit-error', [
+                'amount' => core()->formatBasePrice($maxShipping),
+            ]));
+
+            return redirect()->back();
         }
 
         try {
@@ -93,20 +105,10 @@ class RefundController extends Controller
             return redirect()->back();
         }
 
-        $maxRefundAmount = $totals['grand_total']['price'] - $order->refunds()->sum('base_adjustment_refund');
+        $refundAmount = (float) ($totals['grand_total']['price'] ?? 0);
 
-        $refundAmount = $totals['grand_total']['price'] - $totals['shipping']['price'] + $data['refund']['shipping'] + $data['refund']['adjustment_refund'] - $data['refund']['adjustment_fee'];
-
-        if (! $refundAmount) {
+        if ($refundAmount <= 0) {
             session()->flash('error', trans('admin::app.sales.refunds.create.invalid-refund-amount-error'));
-
-            return redirect()->back();
-        }
-
-        if ($refundAmount > $maxRefundAmount) {
-            session()->flash('error', trans('admin::app.sales.refunds.create.refund-limit-error', [
-                'amount' => core()->formatBasePrice($maxRefundAmount),
-            ]));
 
             return redirect()->back();
         }
@@ -148,7 +150,9 @@ class RefundController extends Controller
      */
     public function view($id)
     {
-        $refund = $this->refundRepository->findOrFail($id);
+        $refund = $this->refundRepository
+            ->with(['items.inventory_source', 'inventory_source'])
+            ->findOrFail($id);
 
         return view('admin::sales.refunds.view', compact('refund'));
     }

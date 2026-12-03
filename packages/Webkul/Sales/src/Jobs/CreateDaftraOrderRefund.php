@@ -81,7 +81,12 @@ class CreateDaftraOrderRefund implements ShouldQueue
             return;
         }
 
-        $refund = Refund::with(['items.child', 'items.order_item.child', 'inventory_source'])->find($this->refund_id);
+        $refund = Refund::with([
+            'items.child',
+            'items.order_item.child',
+            'items.inventory_source',
+            'inventory_source',
+        ])->find($this->refund_id);
 
         if (! $refund) {
             Log::error("Daftra Refund: Refund not found with ID: {$this->refund_id}");
@@ -155,7 +160,7 @@ class CreateDaftraOrderRefund implements ShouldQueue
      */
     protected function buildRefundDetails($order, $refund, $address, $clientId): array
     {
-        $storeId = $refund->inventory_source_id ? (int) $refund->inventory_source_id : (int) config('daftra.store_id', 2);
+        $storeId = $this->resolvePrimaryRefundStoreId($refund);
 
         return [
             'no' => $this->generateRefundNumber($order, $refund),
@@ -191,13 +196,17 @@ class CreateDaftraOrderRefund implements ShouldQueue
     protected function buildRefundItems($order, $refund): array
     {
         $items = [];
-        $storeId = $refund->inventory_source_id ? (int) $refund->inventory_source_id : (int) config('daftra.store_id', 2);
+        $defaultStoreId = $this->resolvePrimaryRefundStoreId($refund);
         $rowNumber = 1;
 
         foreach ($refund->items as $refundItem) {
             if ((float) $refundItem->qty <= 0) {
                 continue;
             }
+
+            $itemStoreId = ! empty($refundItem->inventory_source_id)
+                ? (int) $refundItem->inventory_source_id
+                : $defaultStoreId;
 
             $sku = trim((string) ($refundItem->child?->sku ?: $refundItem->order_item?->child?->sku ?: $refundItem->sku));
             $daftraProduct = $this->daftraService->findProductBySku($sku, $refundItem->name);
@@ -225,7 +234,7 @@ class CreateDaftraOrderRefund implements ShouldQueue
                 'discount_type' => 2,
                 'tax1' => (float) ($refundItem->base_tax_amount ?? 0),
                 'tax2' => 0,
-                'store_id' => $storeId,
+                'store_id' => $itemStoreId,
                 'col_3' => $productName,
                 'col_4' => null,
                 'col_5' => null,
@@ -244,7 +253,7 @@ class CreateDaftraOrderRefund implements ShouldQueue
                 'discount_type' => 2,
                 'tax1' => 0,
                 'tax2' => 0,
-                'store_id' => $storeId,
+                'store_id' => $defaultStoreId,
                 'col_3' => 'استرداد تعديل',
                 'col_4' => null,
                 'col_5' => null,
@@ -252,6 +261,24 @@ class CreateDaftraOrderRefund implements ShouldQueue
         }
 
         return $items;
+    }
+
+    /**
+     * Resolve the primary store ID for the refund header (falling back to first item's store, then config).
+     */
+    protected function resolvePrimaryRefundStoreId($refund): int
+    {
+        if (! empty($refund->inventory_source_id)) {
+            return (int) $refund->inventory_source_id;
+        }
+
+        foreach ($refund->items ?? [] as $refundItem) {
+            if ((float) ($refundItem->qty ?? 0) > 0 && ! empty($refundItem->inventory_source_id)) {
+                return (int) $refundItem->inventory_source_id;
+            }
+        }
+
+        return (int) config('daftra.store_id', 2);
     }
 
     /**
@@ -352,7 +379,24 @@ class CreateDaftraOrderRefund implements ShouldQueue
 
         $notes[] = 'Refund Date: '.now()->format('Y-m-d H:i:s');
 
-        if ($refund->inventory_source) {
+        $itemStoreLines = [];
+        foreach ($refund->items ?? [] as $refundItem) {
+            if ((float) ($refundItem->qty ?? 0) <= 0) {
+                continue;
+            }
+
+            $source = $refundItem->inventory_source ?? $refund->inventory_source ?? null;
+            $sourceId = $refundItem->inventory_source_id ?? $refund->inventory_source_id ?? null;
+
+            if ($source && $sourceId) {
+                $sku = trim((string) ($refundItem->child?->sku ?: $refundItem->order_item?->child?->sku ?: $refundItem->sku));
+                $itemStoreLines[] = "{$sku} (x{$refundItem->qty}) -> {$source->name} (ID: {$sourceId})";
+            }
+        }
+
+        if (! empty($itemStoreLines)) {
+            $notes[] = 'Returned Items Stores: '.implode(', ', $itemStoreLines);
+        } elseif ($refund->inventory_source) {
             $notes[] = "Returned to Store: {$refund->inventory_source->name} (ID: {$refund->inventory_source_id})";
         }
 

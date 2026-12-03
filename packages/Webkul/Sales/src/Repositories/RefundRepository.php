@@ -48,11 +48,31 @@ class RefundRepository extends Repository
 
             $totalQty = array_sum($data['refund']['items'] ?? []) ?? 0;
 
+            $defaultSourceId = ! empty($data['refund']['inventory_source_id'])
+                ? (int) $data['refund']['inventory_source_id']
+                : (int) config('daftra.store_id', 2);
+
+            $itemSources = $data['refund']['item_sources'] ?? [];
+            $selectedSourceIds = [];
+
+            foreach ($data['refund']['items'] ?? [] as $itemId => $qty) {
+                if ((float) $qty > 0) {
+                    $selectedSourceIds[] = ! empty($itemSources[$itemId])
+                        ? (int) $itemSources[$itemId]
+                        : $defaultSourceId;
+                }
+            }
+
+            $uniqueSources = array_values(array_unique(array_filter($selectedSourceIds)));
+            $headerSourceId = count($uniqueSources) === 1
+                ? $uniqueSources[0]
+                : ($defaultSourceId ?: null);
+
             $refund = parent::create([
                 'order_id' => $order->id,
                 'total_qty' => $totalQty,
                 'state' => 'refunded',
-                'inventory_source_id' => $data['refund']['inventory_source_id'] ?? null,
+                'inventory_source_id' => $headerSourceId,
                 'base_currency_code' => $order->base_currency_code,
                 'channel_currency_code' => $order->channel_currency_code,
                 'order_currency_code' => $order->order_currency_code,
@@ -75,6 +95,10 @@ class RefundRepository extends Repository
                     $qty = $orderItem->qty_to_refund;
                 }
 
+                $itemSourceId = ! empty($itemSources[$itemId])
+                    ? (int) $itemSources[$itemId]
+                    : $headerSourceId;
+
                 $taxAmount = (($orderItem->tax_amount / $orderItem->qty_ordered) * $qty);
 
                 $baseTaxAmount = (($orderItem->base_tax_amount / $orderItem->qty_ordered) * $qty);
@@ -82,6 +106,7 @@ class RefundRepository extends Repository
                 $refundItem = $this->refundItemRepository->create([
                     'refund_id' => $refund->id,
                     'order_item_id' => $orderItem->id,
+                    'inventory_source_id' => $itemSourceId,
                     'name' => $orderItem->name,
                     'sku' => $orderItem->sku,
                     'qty' => $qty,
@@ -112,6 +137,7 @@ class RefundRepository extends Repository
                             'refund_id' => $refund->id,
                             'order_item_id' => $childOrderItem->id,
                             'parent_id' => $refundItem->id,
+                            'inventory_source_id' => $itemSourceId,
                             'name' => $childOrderItem->name,
                             'sku' => $childOrderItem->sku,
                             'qty' => $finalQty,
@@ -132,7 +158,7 @@ class RefundRepository extends Repository
                             $childOrderItem->getTypeInstance()->isStockable()
                             || $childOrderItem->getTypeInstance()->showQuantityBox()
                         ) {
-                            $this->refundItemRepository->returnQtyToProductInventory($childOrderItem, $finalQty, $data['refund']['inventory_source_id'] ?? null);
+                            $this->refundItemRepository->returnQtyToProductInventory($childOrderItem, $finalQty, $itemSourceId);
                         }
 
                         $this->orderItemRepository->collectTotals($childOrderItem);
@@ -143,7 +169,7 @@ class RefundRepository extends Repository
                         $orderItem->getTypeInstance()->isStockable()
                         || $orderItem->getTypeInstance()->showQuantityBox()
                     ) {
-                        $this->refundItemRepository->returnQtyToProductInventory($orderItem, $qty, $data['refund']['inventory_source_id'] ?? null);
+                        $this->refundItemRepository->returnQtyToProductInventory($orderItem, $qty, $itemSourceId);
                     }
                 }
 
