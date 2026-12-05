@@ -109,7 +109,7 @@ class ShipmentController extends Controller
         $inventorySourceId = $data['shipment']['source'];
 
         foreach ($data['shipment']['items'] as $itemId => $inventorySource) {
-            $qty = $inventorySource[$inventorySourceId];
+            $qty = $inventorySource[$inventorySourceId] ?? 0;
 
             if ((int) $qty) {
                 $orderItem = $this->orderItemRepository->find($itemId);

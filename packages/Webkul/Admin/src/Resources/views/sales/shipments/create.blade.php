@@ -29,7 +29,15 @@
                 @lang('admin::app.sales.orders.view.ship')
             </div>
 
-            <!-- Shipment Create Drawer -->
+            @php
+    $inventorySources = app(\Webkul\Inventory\Repositories\InventorySourceRepository::class)->findWhere(['status' => 1]);
+
+    if ($inventorySources->isEmpty()) {
+        $inventorySources = $order->channel?->inventory_sources ?? collect();
+    }
+@endphp
+
+<!-- Shipment Create Drawer -->
             <x-admin::form
                 method="POST"
                 :action="route('admin.sales.shipments.store', $order->id)"
@@ -110,7 +118,7 @@
                                     :placeholder="trans('admin::app.sales.shipments.create.source')"
                                     @change="onSourceChange"
                                 >
-                                    @foreach ($order->channel->inventory_sources as $inventorySource)
+                                    @foreach ($inventorySources as $inventorySource)
                                         <option 
                                             value="{{ $inventorySource->id }}"
                                             v-pre
@@ -218,7 +226,7 @@
                                         </div>
 
                                         <!-- Information -->
-                                        @foreach ($order->channel->inventory_sources as $inventorySource)
+                                        @foreach ($inventorySources as $inventorySource)
                                             <div class="grid grid-cols-2 gap-2.5 border-b border-slate-300 py-2.5 dark:border-gray-800">
                                                 <div class="grid gap-1">
                                                     <!--Inventory Source -->

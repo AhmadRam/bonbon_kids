@@ -63,7 +63,11 @@ class ShipmentRepository extends Repository
             $totalQty = $totalWeight = 0;
 
             foreach ($data['shipment']['items'] as $itemId => $inventorySource) {
-                $qty = $inventorySource[$data['shipment']['source']];
+                $qty = $inventorySource[$data['shipment']['source']] ?? 0;
+
+                if ($qty <= 0) {
+                    continue;
+                }
 
                 $orderItem = $this->orderItemRepository->find($itemId);
 
