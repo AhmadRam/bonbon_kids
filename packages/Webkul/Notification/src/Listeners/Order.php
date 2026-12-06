@@ -5,6 +5,7 @@ namespace Webkul\Notification\Listeners;
 use Webkul\Notification\Events\CreateOrderNotification;
 use Webkul\Notification\Events\UpdateOrderNotification;
 use Webkul\Notification\Jobs\SendOrderPushNotificationJob;
+use Webkul\Notification\Jobs\SendOrderTelegramNotificationJob;
 use Webkul\Notification\Repositories\NotificationRepository;
 
 class Order
@@ -29,6 +30,7 @@ class Order
 
         if (! empty($order?->id)) {
             SendOrderPushNotificationJob::dispatch((int) $order->id)->afterCommit();
+            SendOrderTelegramNotificationJob::dispatch((int) $order->id)->afterCommit();
         }
     }
 

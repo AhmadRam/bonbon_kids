@@ -3,6 +3,7 @@
 namespace Webkul\Notification\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Webkul\Notification\Console\Commands\TestTelegramOrderNotification;
 
 class NotificationServiceProvider extends ServiceProvider
 {
@@ -18,5 +19,11 @@ class NotificationServiceProvider extends ServiceProvider
         $this->loadTranslationsFrom(__DIR__.'/../Resources/lang', 'notification');
 
         $this->app->register(EventServiceProvider::class);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                TestTelegramOrderNotification::class,
+            ]);
+        }
     }
 }

@@ -5,13 +5,18 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Webkul\Notification\Jobs\SendOrderPushNotificationJob;
+use Webkul\Notification\Jobs\SendOrderTelegramNotificationJob;
+use Webkul\Notification\Services\TelegramOrderNotificationService;
 use Webkul\Notification\Services\WebPushService;
 use Webkul\Sales\Models\Order;
 use Webkul\Sales\Models\OrderPayment;
 
-it('preserves database notification creation and dispatches SendOrderPushNotificationJob afterCommit on order creation', function () {
+it('preserves database notification creation and dispatches push and telegram jobs afterCommit on order creation', function () {
     Mail::fake();
-    Bus::fake([SendOrderPushNotificationJob::class]);
+    Bus::fake([
+        SendOrderPushNotificationJob::class,
+        SendOrderTelegramNotificationJob::class,
+    ]);
 
     $order = Order::factory()->create([
         'base_currency_code' => 'KWD',
@@ -38,15 +43,26 @@ it('preserves database notification creation and dispatches SendOrderPushNotific
             && $job->afterCommit === true
             && $job->queue === 'default';
     });
+
+    Bus::assertDispatched(SendOrderTelegramNotificationJob::class, function (SendOrderTelegramNotificationJob $job) use ($order) {
+        return $job->orderId === (int) $order->id
+            && $job->afterCommit === true
+            && $job->queue === 'default';
+    });
 });
 
-it('does not execute afterCommit push job when the surrounding transaction rolls back', function () {
+it('does not execute afterCommit push or telegram jobs when the surrounding transaction rolls back', function () {
     Mail::fake();
 
     $webPushSpy = Mockery::mock(WebPushService::class);
     $webPushSpy->shouldReceive('isConfigured')->andReturn(true);
     $webPushSpy->shouldNotReceive('sendToAllAdmins');
     $this->app->instance(WebPushService::class, $webPushSpy);
+
+    $telegramSpy = Mockery::mock(TelegramOrderNotificationService::class);
+    $telegramSpy->shouldReceive('isConfigured')->andReturn(true);
+    $telegramSpy->shouldNotReceive('sendOrderNotification');
+    $this->app->instance(TelegramOrderNotificationService::class, $telegramSpy);
 
     $order = Order::factory()->create([
         'base_currency_code' => 'KWD',
