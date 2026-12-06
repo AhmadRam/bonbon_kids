@@ -503,6 +503,19 @@ return [
                 'daftra-create-success' => 'Daftra invoice created successfully (Invoice #:id).',
                 'daftra-create-empty' => 'Sync finished without receiving an invoice ID from Daftra.',
                 'daftra-create-error' => 'Failed to create Daftra invoice: :reason',
+                'edit-btn' => 'Edit Order',
+            ],
+
+            'edit' => [
+                'title' => 'Edit Order #:order_id',
+                'free-shipping-btn' => 'Free Shipping (0)',
+                'save-btn' => 'Save Order Changes',
+                'save-and-invoice-btn' => 'Save & Create Invoice',
+                'save-invoice-print-btn' => 'Save, Create Invoice & Print',
+                'cannot-edit-status' => 'Canceled or closed orders cannot be edited.',
+                'update-success' => 'Order updated successfully.',
+                'update-success-daftra' => 'Order updated and synced with Daftra successfully.',
+                'update-and-invoice-success' => 'Order updated and invoice created successfully.',
             ],
         ],
 
@@ -743,6 +756,8 @@ return [
                 'invalid-qty' => 'We found an invalid quantity to invoice items.',
                 'invoice' => 'Invoice',
                 'new-invoice' => 'New Invoice',
+                'edit-before-create-hint' => 'Need to add products, change prices, or remove shipping fees?',
+                'edit-before-create-btn' => 'Edit Order First',
                 'product-error' => 'Invoice can not be created without products.',
                 'product-image' => 'Product Image',
                 'qty-to-invoiced' => 'Qty to invoiced',

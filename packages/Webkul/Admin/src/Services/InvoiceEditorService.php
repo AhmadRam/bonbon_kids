@@ -9,8 +9,10 @@ use Webkul\Product\Jobs\UpdateCreateInventoryIndex as UpdateCreateInventoryIndex
 use Webkul\Product\Models\Product;
 use Webkul\Sales\Models\Invoice;
 use Webkul\Sales\Models\InvoiceItem;
+use Webkul\Sales\Models\Order;
 use Webkul\Sales\Models\OrderComment;
 use Webkul\Sales\Models\OrderItem;
+use Webkul\Sales\Repositories\InvoiceRepository;
 use Webkul\Sales\Repositories\OrderItemRepository;
 
 class InvoiceEditorService
@@ -337,7 +339,7 @@ class InvoiceEditorService
 
             $newSummaryLines = $this->summarizeItems($invoice->items);
             $commentText = $this->buildAuditComment(
-                $invoice,
+                'الفاتورة #'.($invoice->increment_id ?? $invoice->id),
                 $adminName,
                 $oldSummaryLines,
                 $newSummaryLines,
@@ -361,6 +363,255 @@ class InvoiceEditorService
             }
         }
 
+        [$daftraSynced, $daftraError] = $this->syncDaftraAfterEdit($order, $hadDaftraInvoice, $oldSkus, $payload);
+
+        $invoice->refresh();
+
+        return [
+            'old_grand_total' => $oldGrandTotal,
+            'new_grand_total' => (float) $invoice->base_grand_total,
+            'daftra_queued' => $daftraSynced,
+            'daftra_error' => $daftraError,
+        ];
+    }
+
+    /**
+     * Apply edits to an un-invoiced order, keep its items/totals & local inventory synchronized,
+     * record an order audit comment, optionally sync Daftra, and optionally create an invoice.
+     *
+     * @return array{old_grand_total: float, new_grand_total: float, daftra_queued: bool, daftra_error: ?string, created_invoice_id: ?int}
+     */
+    public function updateOrder(Order $order, array $payload, ?string $adminName = null): array
+    {
+        $order->load([
+            'items.child.product',
+            'items.product',
+            'addresses',
+            'invoices',
+            'payment',
+        ]);
+
+        $hadDaftraInvoice = ! empty($order->daftra_invoice_id);
+        $storeId = (int) config('daftra.store_id', 2);
+
+        $oldGrandTotal = (float) $order->base_grand_total;
+        $oldStockMap = $this->resolveStockMapForOrder($order);
+        $oldSkus = $this->collectSkusForOrder($order);
+        $oldSummaryLines = $this->summarizeItems($order->items);
+
+        $affectedProductIds = [];
+
+        DB::transaction(function () use ($order, $payload, $hadDaftraInvoice, $storeId, $oldStockMap, $oldGrandTotal, $oldSummaryLines, $adminName, &$affectedProductIds) {
+            $rate = (float) ($order->base_to_order_rate ?: 1);
+            $existingItems = $order->items->keyBy('id');
+            $retainedItemIds = [];
+
+            foreach ($payload['items'] as $row) {
+                $orderItemId = ! empty($row['order_item_id']) ? (int) $row['order_item_id'] : null;
+                $product = Product::findOrFail((int) $row['product_id']);
+                $qty = max(1, (int) $row['qty']);
+
+                $basePrice = round(max(0, (float) $row['price']), 4);
+                $price = round($basePrice * $rate, 4);
+
+                $baseDiscount = round(max(0, (float) ($row['discount_amount'] ?? 0)), 4);
+                $discount = round($baseDiscount * $rate, 4);
+
+                $baseTax = round(max(0, (float) ($row['tax_amount'] ?? 0)), 4);
+                $tax = round($baseTax * $rate, 4);
+
+                $baseTotal = round($basePrice * $qty, 4);
+                $total = round($price * $qty, 4);
+
+                $unitBaseTax = $qty > 0 ? round($baseTax / $qty, 4) : 0.0;
+                $unitTax = $qty > 0 ? round($tax / $qty, 4) : 0.0;
+
+                if ($orderItemId && $existingItems->has($orderItemId)) {
+                    /** @var OrderItem $orderItem */
+                    $orderItem = $existingItems->get($orderItemId);
+                    $retainedItemIds[] = $orderItem->id;
+
+                    $currentProductId = (int) ($orderItem->child?->product_id ?: $orderItem->product_id);
+                    $productChanged = $currentProductId !== (int) $product->id;
+
+                    if ($productChanged) {
+                        $orderItem->children()->delete();
+
+                        $orderItem->product_id = $product->id;
+                        $orderItem->product_type = get_class($product);
+                        $orderItem->type = $product->type;
+                        $orderItem->sku = $product->sku;
+                        $orderItem->name = $product->name;
+                        $orderItem->additional = [
+                            'product_id' => $product->id,
+                            'quantity' => $qty,
+                        ];
+                    } else {
+                        $additional = is_array($orderItem->additional) ? $orderItem->additional : [];
+                        $additional['quantity'] = $qty;
+                        $orderItem->additional = $additional;
+
+                        $this->syncOrderItemChildQuantities($orderItem, $qty);
+                    }
+
+                    $unitWeight = (float) ($product->weight ?? 0);
+
+                    $orderItem->weight = $unitWeight;
+                    $orderItem->total_weight = round($unitWeight * $qty, 4);
+                    $orderItem->qty_ordered = $qty;
+                    $orderItem->price = $price;
+                    $orderItem->base_price = $basePrice;
+                    $orderItem->price_incl_tax = $price + $unitTax;
+                    $orderItem->base_price_incl_tax = $basePrice + $unitBaseTax;
+                    $orderItem->total = $total;
+                    $orderItem->base_total = $baseTotal;
+                    $orderItem->total_incl_tax = $total + $tax;
+                    $orderItem->base_total_incl_tax = $baseTotal + $baseTax;
+                    $orderItem->tax_amount = $tax;
+                    $orderItem->base_tax_amount = $baseTax;
+                    $orderItem->discount_amount = $discount;
+                    $orderItem->base_discount_amount = $baseDiscount;
+                    $orderItem->save();
+
+                    $this->orderItemRepository->collectTotals($orderItem);
+                } else {
+                    $newOrderItem = $this->createOrderItemForProduct(
+                        $order->id,
+                        $product,
+                        $qty,
+                        $price,
+                        $basePrice,
+                        $unitTax,
+                        $unitBaseTax,
+                        $total,
+                        $baseTotal,
+                        $tax,
+                        $baseTax,
+                        $discount,
+                        $baseDiscount,
+                        false
+                    );
+
+                    $this->orderItemRepository->collectTotals($newOrderItem);
+                    $retainedItemIds[] = $newOrderItem->id;
+                }
+            }
+
+            foreach ($existingItems as $oldId => $removedOrderItem) {
+                if (in_array((int) $oldId, $retainedItemIds, true)) {
+                    continue;
+                }
+
+                if (
+                    (int) $removedOrderItem->qty_invoiced === 0
+                    && (int) $removedOrderItem->qty_shipped === 0
+                    && (int) $removedOrderItem->qty_refunded === 0
+                ) {
+                    $removedOrderItem->children()->delete();
+                    $removedOrderItem->delete();
+                }
+            }
+
+            if (array_key_exists('shipping_amount', $payload)) {
+                $baseShipping = round(max(0, (float) $payload['shipping_amount']), 4);
+                $shipping = round($baseShipping * $rate, 4);
+
+                $order->shipping_amount = $shipping;
+                $order->base_shipping_amount = $baseShipping;
+                $order->shipping_amount_incl_tax = $shipping;
+                $order->base_shipping_amount_incl_tax = $baseShipping;
+            }
+
+            if (isset($payload['phone']) && trim((string) $payload['phone']) !== '') {
+                $cleanPhoneInput = trim((string) $payload['phone']);
+                $addressToUpdate = $order->shipping_address ?? $order->billing_address;
+
+                if ($addressToUpdate) {
+                    $addressToUpdate->phone = $cleanPhoneInput;
+                    $addressToUpdate->save();
+                }
+            }
+
+            $this->recalculateOrderTotals($order);
+
+            $order->load('items.child.product', 'items.product');
+            $newStockMap = $this->resolveStockMapForOrder($order);
+            $affectedProductIds = $this->applyInventoryDeltas(
+                $oldStockMap,
+                $newStockMap,
+                $hadDaftraInvoice,
+                $storeId,
+                (int) $order->channel_id
+            );
+
+            $newSummaryLines = $this->summarizeItems($order->items);
+            $commentText = $this->buildAuditComment(
+                "الطلب #{$order->increment_id}",
+                $adminName,
+                $oldSummaryLines,
+                $newSummaryLines,
+                $oldGrandTotal,
+                (float) $order->base_grand_total,
+                $payload['note'] ?? null
+            );
+
+            OrderComment::create([
+                'order_id' => $order->id,
+                'customer_notified' => 0,
+                'comment' => $commentText,
+            ]);
+        });
+
+        if (! empty($affectedProductIds)) {
+            UpdateCreateInventoryIndexJob::dispatchSync(array_values(array_unique($affectedProductIds)));
+
+            if (class_exists(ResponseCache::class)) {
+                ResponseCache::clear();
+            }
+        }
+
+        $createdInvoiceId = null;
+
+        if (! empty($payload['create_invoice'])) {
+            $order->refresh()->load('items');
+            $invoiceItems = [];
+
+            foreach ($order->items as $orderItem) {
+                if ($orderItem->qty_to_invoice > 0) {
+                    $invoiceItems[$orderItem->id] = $orderItem->qty_to_invoice;
+                }
+            }
+
+            if (! empty($invoiceItems)) {
+                $createdInvoice = app(InvoiceRepository::class)->create([
+                    'order_id' => $order->id,
+                    'invoice' => ['items' => $invoiceItems],
+                ]);
+
+                $createdInvoiceId = $createdInvoice->id ?? null;
+            }
+        }
+
+        [$daftraSynced, $daftraError] = $this->syncDaftraAfterEdit($order, $hadDaftraInvoice, $oldSkus, $payload);
+
+        $order->refresh();
+
+        return [
+            'old_grand_total' => $oldGrandTotal,
+            'new_grand_total' => (float) $order->base_grand_total,
+            'daftra_queued' => $daftraSynced,
+            'daftra_error' => $daftraError,
+            'created_invoice_id' => $createdInvoiceId,
+        ];
+    }
+
+    /**
+     * Sync or re-sync the edited order with Daftra when requested.
+     *
+     * @return array{0: bool, 1: ?string}
+     */
+    protected function syncDaftraAfterEdit(Order $order, bool $hadDaftraInvoice, array $oldSkus, array $payload): array
+    {
         $daftraSynced = false;
         $daftraError = null;
 
@@ -384,14 +635,7 @@ class InvoiceEditorService
             }
         }
 
-        $invoice->refresh();
-
-        return [
-            'old_grand_total' => $oldGrandTotal,
-            'new_grand_total' => (float) $invoice->base_grand_total,
-            'daftra_queued' => $daftraSynced,
-            'daftra_error' => $daftraError,
-        ];
+        return [$daftraSynced, $daftraError];
     }
 
     /**
@@ -410,7 +654,8 @@ class InvoiceEditorService
         float $tax,
         float $baseTax,
         float $discount,
-        float $baseDiscount
+        float $baseDiscount,
+        bool $isInvoiced = true
     ): OrderItem {
         $unitWeight = (float) ($product->weight ?? 0);
 
@@ -424,7 +669,7 @@ class InvoiceEditorService
             'weight' => $unitWeight,
             'total_weight' => round($unitWeight * $qty, 4),
             'qty_ordered' => $qty,
-            'qty_invoiced' => $qty,
+            'qty_invoiced' => $isInvoiced ? $qty : 0,
             'price' => $price,
             'price_incl_tax' => $price + $unitTax,
             'base_price' => $basePrice,
@@ -433,8 +678,8 @@ class InvoiceEditorService
             'base_total' => $baseTotal,
             'total_incl_tax' => $total + $tax,
             'base_total_incl_tax' => $baseTotal + $baseTax,
-            'total_invoiced' => $total,
-            'base_total_invoiced' => $baseTotal,
+            'total_invoiced' => $isInvoiced ? $total : 0,
+            'base_total_invoiced' => $isInvoiced ? $baseTotal : 0,
             'tax_amount' => $tax,
             'base_tax_amount' => $baseTax,
             'discount_amount' => $discount,
@@ -447,14 +692,22 @@ class InvoiceEditorService
     }
 
     /**
-     * Keep child configurable items' quantities aligned when an unchanged configurable item's qty changes.
+     * Keep child configurable order items' quantities aligned when an unchanged configurable item's qty changes.
      */
-    protected function syncChildQuantities(OrderItem $orderItem, InvoiceItem $invoiceItem, int $newQty): void
+    protected function syncOrderItemChildQuantities(OrderItem $orderItem, int $newQty): void
     {
         foreach ($orderItem->children as $childOrderItem) {
             $childOrderItem->qty_ordered = $newQty;
             $childOrderItem->save();
         }
+    }
+
+    /**
+     * Keep child configurable items' quantities aligned when an unchanged configurable item's qty changes.
+     */
+    protected function syncChildQuantities(OrderItem $orderItem, InvoiceItem $invoiceItem, int $newQty): void
+    {
+        $this->syncOrderItemChildQuantities($orderItem, $newQty);
 
         foreach ($invoiceItem->children as $childInvoiceItem) {
             $childInvoiceItem->qty = $newQty;
@@ -698,15 +951,58 @@ class InvoiceEditorService
     }
 
     /**
-     * Format a concise summary of invoice items for the order comment log.
+     * Resolve stockable product ID => total quantity map for an order.
+     */
+    protected function resolveStockMapForOrder(Order $order): array
+    {
+        $map = [];
+
+        foreach ($order->items as $orderItem) {
+            $product = ($orderItem->type === 'configurable' && $orderItem->child?->product)
+                ? $orderItem->child->product
+                : $orderItem->product;
+
+            if (! $product || ! $product->isStockable() || ! $product->manage_stock) {
+                continue;
+            }
+
+            $productId = (int) $product->id;
+            $map[$productId] = ($map[$productId] ?? 0) + (int) $orderItem->qty_ordered;
+        }
+
+        return $map;
+    }
+
+    /**
+     * Collect all SKUs currently represented on the order.
+     */
+    protected function collectSkusForOrder(Order $order): array
+    {
+        $skus = [];
+
+        foreach ($order->items as $item) {
+            $sku = trim((string) ($item->child?->sku ?: $item->sku));
+            if ($sku !== '') {
+                $skus[] = $sku;
+            }
+        }
+
+        return array_values(array_unique($skus));
+    }
+
+    /**
+     * Format a concise summary of order or invoice items for the order comment log.
      */
     protected function summarizeItems($items): array
     {
         $lines = [];
 
         foreach ($items as $item) {
-            $sku = $item->order_item?->child?->sku ?: $item->sku;
-            $lines[] = "{$item->name} ({$sku}) x {$item->qty}";
+            $sku = $item instanceof OrderItem
+                ? ($item->child?->sku ?: $item->sku)
+                : ($item->order_item?->child?->sku ?: $item->sku);
+            $qty = $item instanceof OrderItem ? (int) $item->qty_ordered : (int) $item->qty;
+            $lines[] = "{$item->name} ({$sku}) x {$qty}";
         }
 
         return $lines;
@@ -716,7 +1012,7 @@ class InvoiceEditorService
      * Build the audit comment stored on the order history.
      */
     protected function buildAuditComment(
-        Invoice $invoice,
+        string $targetLabel,
         ?string $adminName,
         array $oldItems,
         array $newItems,
@@ -724,13 +1020,12 @@ class InvoiceEditorService
         float $newTotal,
         ?string $note
     ): string {
-        $invoiceNumber = $invoice->increment_id ?? $invoice->id;
         $actor = $adminName ?: 'Admin';
         $diff = round($newTotal - $oldTotal, 3);
         $diffLabel = ($diff >= 0 ? '+' : '').number_format($diff, 3);
 
         $parts = [
-            "تم تعديل الفاتورة #{$invoiceNumber} بواسطة {$actor}",
+            "تم تعديل {$targetLabel} بواسطة {$actor}",
             'قبل التعديل: '.implode('، ', $oldItems),
             'بعد التعديل: '.implode('، ', $newItems),
             'الإجمالي: '.core()->formatBasePrice($oldTotal).' ← '.core()->formatBasePrice($newTotal)." ({$diffLabel})",

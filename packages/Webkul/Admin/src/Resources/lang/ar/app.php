@@ -503,6 +503,19 @@ return [
                 'daftra-create-success' => 'تم إنشاء الفاتورة في دفترة بنجاح (رقم الفاتورة: #:id).',
                 'daftra-create-empty' => 'انتهت محاولة الإرسال دون استلام رقم فاتورة من دفترة.',
                 'daftra-create-error' => 'تعذّر إنشاء الفاتورة في دفترة: :reason',
+                'edit-btn' => 'تعديل الطلب',
+            ],
+
+            'edit' => [
+                'title' => 'تعديل الطلب #:order_id',
+                'free-shipping-btn' => 'توصيل مجاني (0)',
+                'save-btn' => 'حفظ تعديلات الطلب',
+                'save-and-invoice-btn' => 'حفظ وإنشاء الفاتورة',
+                'save-invoice-print-btn' => 'حفظ وإنشاء الفاتورة وطباعتها',
+                'cannot-edit-status' => 'لا يمكن تعديل الطلبات الملغاة أو المغلقة.',
+                'update-success' => 'تم تحديث الطلب بنجاح.',
+                'update-success-daftra' => 'تم تحديث الطلب ومزامنته مع دفترة بنجاح.',
+                'update-and-invoice-success' => 'تم تحديث الطلب وإنشاء الفاتورة بنجاح.',
             ],
         ],
 
@@ -743,6 +756,8 @@ return [
                 'invalid-qty' => 'وجدنا كمية غير صالحة لفواتير العناصر.',
                 'invoice' => 'فاتورة',
                 'new-invoice' => 'فاتورة جديدة',
+                'edit-before-create-hint' => 'هل تريد إضافة منتجات أو تعديل الأسعار أو إزالة رسوم التوصيل قبل الإنشاء؟',
+                'edit-before-create-btn' => 'تعديل الطلب أولاً',
                 'product-error' => 'لا يمكن إنشاء فاتورة بدون منتجات.',
                 'product-image' => 'صورة المنتج',
                 'qty-to-invoiced' => 'الكمية للفوترة',

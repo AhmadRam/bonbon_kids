@@ -55,6 +55,25 @@
                     <!-- Drawer Content -->
                     <x-slot:content class="!p-0">
                         <div class="grid p-4 !pt-0">
+                            @if (
+                                $order->invoices->isEmpty()
+                                && (
+                                    bouncer()->hasPermission('sales.orders.edit')
+                                    || bouncer()->hasPermission('sales.invoices.edit')
+                                )
+                            )
+                                <div class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800 dark:border-blue-900 dark:bg-gray-800 dark:text-blue-200">
+                                    <span>@lang('admin::app.sales.invoices.create.edit-before-create-hint')</span>
+
+                                    <a
+                                        href="{{ route('admin.sales.orders.edit', $order->id) }}"
+                                        class="secondary-button px-2.5 py-1 text-xs"
+                                    >
+                                        @lang('admin::app.sales.invoices.create.edit-before-create-btn')
+                                    </a>
+                                </div>
+                            @endif
+
                             @foreach ($order->items as $item)
                                 @if ($item->qty_to_invoice)
                                     <div class="flex justify-between gap-2.5 border-b border-slate-300 py-4 dark:border-gray-800">

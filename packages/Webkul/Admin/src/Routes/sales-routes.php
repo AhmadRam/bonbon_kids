@@ -53,6 +53,10 @@ Route::prefix('sales')->group(function () {
 
         Route::get('view/{id}', 'view')->name('admin.sales.orders.view');
 
+        Route::get('edit/{id}', 'edit')->name('admin.sales.orders.edit');
+
+        Route::put('edit/{id}', 'update')->name('admin.sales.orders.update');
+
         Route::post('cancel/{id}', 'cancel')->name('admin.sales.orders.cancel');
 
         Route::get('reorder/{id}', 'reorder')->name('admin.sales.orders.reorder');

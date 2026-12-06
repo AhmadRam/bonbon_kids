@@ -69,6 +69,24 @@
             @endif
 
             @if (
+                $order->invoices->isEmpty()
+                && ! in_array($order->status, ['canceled', 'closed'], true)
+                && (
+                    bouncer()->hasPermission('sales.orders.edit')
+                    || bouncer()->hasPermission('sales.invoices.edit')
+                )
+            )
+                <a
+                    href="{{ route('admin.sales.orders.edit', $order->id) }}"
+                    class="transparent-button px-1 py-1.5 hover:bg-gray-200 dark:text-white dark:hover:bg-gray-800"
+                >
+                    <span class="icon-edit text-2xl"></span>
+
+                    @lang('admin::app.sales.orders.view.edit-btn')
+                </a>
+            @endif
+
+            @if (
                 $order->canShip()
                 && bouncer()->hasPermission('sales.shipments.create')
             )

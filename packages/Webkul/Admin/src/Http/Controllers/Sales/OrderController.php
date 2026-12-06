@@ -4,6 +4,7 @@ namespace Webkul\Admin\Http\Controllers\Sales;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +14,7 @@ use Webkul\Admin\DataGrids\Sales\OrderDataGrid;
 use Webkul\Admin\Http\Controllers\Controller;
 use Webkul\Admin\Http\Resources\AddressResource;
 use Webkul\Admin\Http\Resources\CartResource;
+use Webkul\Admin\Services\InvoiceEditorService;
 use Webkul\Checkout\Facades\Cart;
 use Webkul\Checkout\Repositories\CartRepository;
 use Webkul\Customer\Repositories\CustomerGroupRepository;
@@ -130,6 +132,128 @@ class OrderController extends Controller
         $order = $this->orderRepository->findOrFail($id);
 
         return view('admin::sales.orders.view', compact('order'));
+    }
+
+    /**
+     * Show the edit form for an un-invoiced order.
+     *
+     * @return View|RedirectResponse
+     */
+    public function edit(int $id)
+    {
+        if (
+            ! bouncer()->hasPermission('sales.orders.edit')
+            && ! bouncer()->hasPermission('sales.invoices.edit')
+        ) {
+            abort(401, 'This action is unauthorized');
+        }
+
+        $order = $this->orderRepository
+            ->with([
+                'items.product.images',
+                'items.product.inventories',
+                'items.child.product.images',
+                'items.child.product.inventories',
+                'addresses',
+                'invoices',
+                'payment',
+            ])
+            ->findOrFail($id);
+
+        if ($order->invoices->isNotEmpty()) {
+            return redirect()->route('admin.sales.invoices.edit', $order->invoices->first()->id);
+        }
+
+        if (in_array($order->status, ['canceled', 'closed'], true)) {
+            session()->flash('error', trans('admin::app.sales.orders.edit.cannot-edit-status'));
+
+            return redirect()->route('admin.sales.orders.view', $order->id);
+        }
+
+        return view('admin::sales.orders.edit', compact('order'));
+    }
+
+    /**
+     * Update an un-invoiced order's items, shipping, phone, and optionally create an invoice.
+     *
+     * @return RedirectResponse
+     */
+    public function update(Request $request, int $id)
+    {
+        if (
+            ! bouncer()->hasPermission('sales.orders.edit')
+            && ! bouncer()->hasPermission('sales.invoices.edit')
+        ) {
+            abort(401, 'This action is unauthorized');
+        }
+
+        $order = $this->orderRepository->with('invoices')->findOrFail($id);
+
+        if ($order->invoices->isNotEmpty()) {
+            return redirect()->route('admin.sales.invoices.edit', $order->invoices->first()->id);
+        }
+
+        if (in_array($order->status, ['canceled', 'closed'], true)) {
+            session()->flash('error', trans('admin::app.sales.orders.edit.cannot-edit-status'));
+
+            return redirect()->route('admin.sales.orders.view', $order->id);
+        }
+
+        $validated = $request->validate([
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.order_item_id' => ['nullable', 'integer'],
+            'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
+            'items.*.qty' => ['required', 'integer', 'min:1'],
+            'items.*.price' => ['required', 'numeric', 'min:0'],
+            'items.*.discount_amount' => ['nullable', 'numeric', 'min:0'],
+            'items.*.tax_amount' => ['nullable', 'numeric', 'min:0'],
+            'shipping_amount' => ['required', 'numeric', 'min:0'],
+            'phone' => ['nullable', 'string', 'max:50'],
+            'note' => ['nullable', 'string', 'max:1000'],
+            'sync_daftra' => ['nullable', 'boolean'],
+            'create_invoice' => ['nullable', 'boolean'],
+            'save_and_print' => ['nullable', 'boolean'],
+        ], [
+            'items.required' => trans('admin::app.sales.invoices.edit.empty-items-error'),
+            'items.min' => trans('admin::app.sales.invoices.edit.empty-items-error'),
+        ]);
+
+        if ($request->boolean('save_and_print')) {
+            $validated['create_invoice'] = true;
+        }
+
+        $result = app(InvoiceEditorService::class)->updateOrder(
+            $order,
+            $validated,
+            auth()->guard('admin')->user()?->name
+        );
+
+        if (! empty($result['daftra_error'])) {
+            session()->flash(
+                'warning',
+                trans('admin::app.sales.invoices.edit.daftra-sync-failed-warning', [
+                    'reason' => $result['daftra_error'],
+                ])
+            );
+        } else {
+            $messageKey = ! empty($result['created_invoice_id'])
+                ? 'admin::app.sales.orders.edit.update-and-invoice-success'
+                : ($result['daftra_queued']
+                    ? 'admin::app.sales.orders.edit.update-success-daftra'
+                    : 'admin::app.sales.orders.edit.update-success');
+
+            session()->flash('success', trans($messageKey));
+        }
+
+        if ($request->boolean('save_and_print') && ! empty($result['created_invoice_id'])) {
+            return redirect()->route('admin.sales.invoices.print', $result['created_invoice_id']);
+        }
+
+        if (! empty($result['created_invoice_id'])) {
+            return redirect()->route('admin.sales.invoices.view', $result['created_invoice_id']);
+        }
+
+        return redirect()->route('admin.sales.orders.view', $order->id);
     }
 
     /**

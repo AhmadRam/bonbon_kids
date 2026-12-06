@@ -241,7 +241,10 @@ class InvoiceController extends Controller
      */
     public function searchProducts(Request $request): JsonResponse
     {
-        if (! bouncer()->hasPermission('sales.invoices.edit')) {
+        if (
+            ! bouncer()->hasPermission('sales.invoices.edit')
+            && ! bouncer()->hasPermission('sales.orders.edit')
+        ) {
             abort(401, 'This action is unauthorized');
         }
 

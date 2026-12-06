@@ -51,6 +51,11 @@ return [
         'route' => 'admin.sales.orders.cancel',
         'sort' => 3,
     ], [
+        'key' => 'sales.orders.edit',
+        'name' => 'admin::app.acl.edit',
+        'route' => 'admin.sales.orders.edit',
+        'sort' => 4,
+    ], [
         'key' => 'sales.invoices',
         'name' => 'admin::app.acl.invoices',
         'route' => 'admin.sales.invoices.index',
