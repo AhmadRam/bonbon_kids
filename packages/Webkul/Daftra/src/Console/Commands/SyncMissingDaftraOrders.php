@@ -48,7 +48,8 @@ class SyncMissingDaftraOrders extends Command
         if (! empty($orderIds)) {
             $query->whereIn('id', $orderIds);
         } else {
-            $query->where('created_at', '>=', now()->subDays($sinceDays));
+            $query->whereHas('invoices')
+                ->where('created_at', '>=', now()->subDays($sinceDays));
         }
 
         $orders = $query->get();

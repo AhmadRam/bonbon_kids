@@ -569,7 +569,7 @@
                         previousGrandTotal: Number(orderEditorConfig.previous_grand_total || 0),
                         hasDaftraInvoice: Boolean(orderEditorConfig.has_daftra_invoice),
                         daftraConfigured: Boolean(orderEditorConfig.daftra_configured),
-                        syncDaftra: Boolean(orderEditorConfig.daftra_configured),
+                        syncDaftra: Boolean(orderEditorConfig.has_daftra_invoice),
                         currencySymbol: orderEditorConfig.currency_symbol || '',
                         searchUrl: orderEditorConfig.search_url,
                         placeholderImage: orderEditorConfig.placeholder_image,

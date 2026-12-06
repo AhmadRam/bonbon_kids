@@ -33,7 +33,7 @@ class DaftraServiceProvider extends ServiceProvider
 
             $orderedSkus = [];
             if (method_exists($order, 'loadMissing')) {
-                $order->loadMissing('items.child');
+                $order->loadMissing('items.child', 'payment');
             }
 
             foreach ($order->items ?? [] as $item) {
@@ -45,6 +45,24 @@ class DaftraServiceProvider extends ServiceProvider
 
             if (! empty($orderedSkus)) {
                 app(DaftraController::class)->forgetLiveStockCache($orderedSkus);
+            }
+
+            $paymentMethod = (string) ($order->payment->method ?? '');
+            if (in_array($paymentMethod, ['cashondelivery', 'moneytransfer'], true)) {
+                return;
+            }
+
+            SyncOrderToDaftraJob::dispatch($order->id)->afterCommit();
+        });
+
+        Event::listen('sales.invoice.save.after', function ($invoice) {
+            if (empty(config('daftra.api_key')) && empty(config('daftra.client_secret'))) {
+                return;
+            }
+
+            $order = $invoice->order ?? null;
+            if (! $order || ! empty($order->daftra_invoice_id)) {
+                return;
             }
 
             SyncOrderToDaftraJob::dispatch($order->id)->afterCommit();
