@@ -109,7 +109,7 @@
                                 inputmode="tel"
                                 ::name="controlName + '.phone_number'"
                                 v-model="phoneNumber"
-                                rules="required|numeric"
+                                rules="required|numeric|digits:8"
                                 :label="trans('shop::app.checkout.onepage.address.telephone')"
                                 :placeholder="trans('shop::app.checkout.onepage.address.telephone')"
                                 class="!text-left !mb-0"

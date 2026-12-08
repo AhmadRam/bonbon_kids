@@ -3,7 +3,6 @@
 namespace Webkul\Shop\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Webkul\Core\Rules\PhoneNumber;
 use Webkul\Customer\Rules\VatIdRule;
 use Webkul\Shop\Http\Requests\Concerns\NormalizesPhoneInput;
 
@@ -76,7 +75,7 @@ class CartAddressRequest extends FormRequest
             "{$addressType}.country" => core()->isCountryRequired() ? ['required'] : ['nullable'],
             "{$addressType}.state" => ['required'],
             "{$addressType}.postcode" => ['nullable'],
-            "{$addressType}.phone" => ['required', new PhoneNumber],
+            "{$addressType}.phone" => ['required', $this->kuwaitPhoneRule()],
         ]);
 
         if ($addressType == 'billing') {
