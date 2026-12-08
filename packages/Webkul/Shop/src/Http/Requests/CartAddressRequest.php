@@ -4,11 +4,13 @@ namespace Webkul\Shop\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Webkul\Core\Rules\PhoneNumber;
-use Webkul\Core\Rules\PostCode;
 use Webkul\Customer\Rules\VatIdRule;
+use Webkul\Shop\Http\Requests\Concerns\NormalizesPhoneInput;
 
 class CartAddressRequest extends FormRequest
 {
+    use NormalizesPhoneInput;
+
     /**
      * Rules.
      *
@@ -22,6 +24,24 @@ class CartAddressRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    /**
+     * Normalize phone numbers before validation.
+     */
+    protected function prepareForValidation(): void
+    {
+        foreach (['billing', 'shipping'] as $type) {
+            $address = $this->input($type);
+
+            if (! is_array($address) || ! is_string($address['phone'] ?? null)) {
+                continue;
+            }
+
+            $address['phone'] = $this->normalizePhoneValue($address['phone']);
+
+            $this->merge([$type => $address]);
+        }
     }
 
     /**

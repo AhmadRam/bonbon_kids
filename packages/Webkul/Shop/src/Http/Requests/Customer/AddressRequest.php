@@ -6,9 +6,12 @@ use Illuminate\Foundation\Http\FormRequest;
 use Webkul\Core\Rules\PhoneNumber;
 use Webkul\Core\Rules\PostCode;
 use Webkul\Customer\Rules\VatIdRule;
+use Webkul\Shop\Http\Requests\Concerns\NormalizesPhoneInput;
 
 class AddressRequest extends FormRequest
 {
+    use NormalizesPhoneInput;
+
     /**
      * Determine if the user is authorized to make this request.
      *
@@ -17,6 +20,20 @@ class AddressRequest extends FormRequest
     public function authorize()
     {
         return true;
+    }
+
+    /**
+     * Normalize phone number before validation.
+     */
+    protected function prepareForValidation(): void
+    {
+        $phone = $this->input('phone');
+
+        if (is_string($phone)) {
+            $this->merge([
+                'phone' => $this->normalizePhoneValue($phone),
+            ]);
+        }
     }
 
     /**

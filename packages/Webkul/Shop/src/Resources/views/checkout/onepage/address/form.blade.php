@@ -106,6 +106,7 @@
                         <div class="flex-1">
                             <x-shop::form.control-group.control
                                 type="text"
+                                inputmode="tel"
                                 ::name="controlName + '.phone_number'"
                                 v-model="phoneNumber"
                                 rules="required|numeric"
@@ -397,7 +398,12 @@
             watch: {
                 phoneNumber(newVal) {
                     if (newVal) {
-                        let val = String(newVal).trim();
+                        let val = this.normalizePhone(newVal);
+
+                        if (val !== String(newVal)) {
+                            this.phoneNumber = val;
+                            return;
+                        }
 
                         if (val.startsWith('+965')) {
                             this.phoneNumber = val.substring(4);
@@ -434,6 +440,13 @@
             },
 
             methods: {
+                normalizePhone(value) {
+                    return String(value)
+                        .replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x0660)
+                        .replace(/[\u06F0-\u06F9]/g, d => d.charCodeAt(0) - 0x06F0)
+                        .replace(/[\s\-().\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '');
+                },
+
                 initPhone() {
                     this.phonePrefix = '+965';
 
@@ -456,7 +469,7 @@
 
                 mergePhone() {
                     if (this.phoneNumber) {
-                        const cleaned = String(this.phoneNumber).replace(/^(\+965|00965|965)/, '');
+                        const cleaned = this.normalizePhone(this.phoneNumber).replace(/^(\+965|00965|965)/, '');
                         this.address.phone = '+965' + cleaned;
                     } else {
                         this.address.phone = '';

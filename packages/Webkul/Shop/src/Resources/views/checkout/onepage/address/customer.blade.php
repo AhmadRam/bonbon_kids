@@ -542,6 +542,10 @@
 
                                 Object.keys(error.response.data.errors).forEach(key => {
                                     errors[this.activeAddressForm + '.' + key] = error.response.data.errors[key];
+
+                                    if (key === 'phone') {
+                                        errors[this.activeAddressForm + '.phone_number'] = error.response.data.errors[key];
+                                    }
                                 });
 
                                 setErrors(errors);
@@ -568,6 +572,10 @@
 
                                 Object.keys(error.response.data.errors).forEach(key => {
                                     errors[this.activeAddressForm + '.' + key] = error.response.data.errors[key];
+
+                                    if (key === 'phone') {
+                                        errors[this.activeAddressForm + '.phone_number'] = error.response.data.errors[key];
+                                    }
                                 });
 
                                 setErrors(errors);

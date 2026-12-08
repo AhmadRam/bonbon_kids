@@ -300,7 +300,21 @@
                             this.isPlacingOrder = false;
 
                             if (error.response?.status === 422 && setErrors && error.response.data?.errors) {
-                                setErrors(error.response.data.errors);
+                                const errors = { ...error.response.data.errors };
+
+                                ['billing', 'shipping'].forEach(type => {
+                                    if (errors[type + '.phone']) {
+                                        errors[type + '.phone_number'] = errors[type + '.phone'];
+                                    }
+                                });
+
+                                setErrors(errors);
+
+                                this.$emitter.emit('add-flash', {
+                                    type: 'error',
+                                    message: Object.values(errors).flat()[0] || error.response.data.message,
+                                });
+
                                 setTimeout(() => {
                                     const stepsContainer = document.getElementById('steps-container');
                                     const firstError = stepsContainer ? stepsContainer.querySelector('.text-red-500, [aria-invalid="true"]') : null;
