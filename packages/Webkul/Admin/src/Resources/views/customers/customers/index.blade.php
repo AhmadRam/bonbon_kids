@@ -170,9 +170,11 @@
                             <p class="text-gray-600 dark:text-gray-300">
                                 <a
                                     v-if="record.phone"
-                                    :href="'tel:' + String(record.phone).replace(/[^\d+]/g, '')"
+                                    :href="'https://wa.me/' + ((d => d.length === 8 ? '965' + d : d)(String(record.phone).replace(/\D+/g, '').replace(/^0+/, ''))) + '?text=' + encodeURIComponent('السلام عليكم، أهلاً بك في متجر بون بون.')"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
                                     dir="ltr"
-                                    class="text-blue-600 hover:underline dark:text-blue-400"
+                                    class="text-green-600 hover:underline dark:text-green-400"
                                     @click.stop
                                 >@{{ record.phone }}</a>
                                 <span v-else>N/A</span>

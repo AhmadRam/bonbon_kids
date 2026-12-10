@@ -316,9 +316,11 @@
 
                                     <a
                                         v-if="phone"
-                                        :href="'tel:' + String(phone).replace(/[^\d+]/g, '')"
+                                        :href="'https://wa.me/' + ((d => d.length === 8 ? '965' + d : d)(String(phone).replace(/\D+/g, '').replace(/^0+/, ''))) + '?text=' + encodeURIComponent('السلام عليكم، أهلاً بك في متجر بون بون. طلبك رقم #{{ $order->increment_id }} جاهز للإعداد والاستلام.')"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
                                         dir="ltr"
-                                        class="font-normal text-blue-600 hover:underline dark:text-blue-400"
+                                        class="font-normal text-green-600 hover:underline dark:text-green-400"
                                     >
                                         @{{ phone }}
                                     </a>

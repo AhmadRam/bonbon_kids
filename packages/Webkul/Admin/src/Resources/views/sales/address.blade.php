@@ -39,10 +39,22 @@
 
         {{ trans('admin::app.sales.orders.view.contact') }} :
         @if ($address->phone)
+            @php
+                $waDigits = ltrim(preg_replace('/\D+/', '', (string) $address->phone), '0');
+                if (strlen($waDigits) === 8) {
+                    $waDigits = '965' . $waDigits;
+                }
+                $waOrderNumber = ($order ?? ($invoice->order ?? ($shipment->order ?? ($refund->order ?? $address->order))))?->increment_id;
+                $waMessage = $waOrderNumber
+                    ? "السلام عليكم، أهلاً بك في متجر بون بون. طلبك رقم #{$waOrderNumber} جاهز للإعداد والاستلام."
+                    : 'السلام عليكم، أهلاً بك في متجر بون بون. طلبك جاهز للإعداد والاستلام.';
+            @endphp
             <a
-                href="tel:{{ preg_replace('/[^\d+]/', '', (string) $address->phone) }}"
+                href="https://wa.me/{{ $waDigits }}?text={{ rawurlencode($waMessage) }}"
+                target="_blank"
+                rel="noopener noreferrer"
                 dir="ltr"
-                class="text-blue-600 hover:underline dark:text-blue-400"
+                class="text-green-600 hover:underline dark:text-green-400"
             >{{ $address->phone }}</a>
         @endif
     </p>

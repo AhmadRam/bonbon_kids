@@ -207,9 +207,11 @@
                                         @{{ "@lang('admin::app.customers.customers.view.phone')".replace(':phone', '') }}
                                         <a
                                             v-if="customer.phone"
-                                            :href="'tel:' + String(customer.phone).replace(/[^\d+]/g, '')"
+                                            :href="'https://wa.me/' + ((d => d.length === 8 ? '965' + d : d)(String(customer.phone).replace(/\D+/g, '').replace(/^0+/, ''))) + '?text=' + encodeURIComponent('السلام عليكم، أهلاً بك في متجر بون بون.')"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
                                             dir="ltr"
-                                            class="text-blue-600 hover:underline dark:text-blue-400"
+                                            class="text-green-600 hover:underline dark:text-green-400"
                                         >@{{ customer.phone }}</a>
                                         <span v-else>N/A</span>
                                     </p>
@@ -287,9 +289,11 @@
                                             @{{ '@lang('admin::app.customers.customers.view.phone')'.replace(':phone', '') }}
                                             <a
                                                 v-if="address.phone"
-                                                :href="'tel:' + String(address.phone).replace(/[^\d+]/g, '')"
+                                                :href="'https://wa.me/' + ((d => d.length === 8 ? '965' + d : d)(String(address.phone).replace(/\D+/g, '').replace(/^0+/, ''))) + '?text=' + encodeURIComponent('السلام عليكم، أهلاً بك في متجر بون بون.')"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
                                                 dir="ltr"
-                                                class="text-blue-600 hover:underline dark:text-blue-400"
+                                                class="text-green-600 hover:underline dark:text-green-400"
                                             >@{{ address.phone }}</a>
                                             <span v-else>N/A</span>
                                         </p>

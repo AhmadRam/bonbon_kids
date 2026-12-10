@@ -488,7 +488,14 @@
                                     @php
                                         $rawPhone = trim((string) ($displayAddress->phone ?? ''));
                                         $cleanPhone = preg_replace('/[\s\-\(\)]+/', '', $rawPhone);
-                                        $telHref = preg_replace('/[^\d+]/', '', $rawPhone);
+                                        $waDigits = ltrim(preg_replace('/\D+/', '', $rawPhone), '0');
+                                        if (strlen($waDigits) === 8) {
+                                            $waDigits = '965' . $waDigits;
+                                        }
+                                        $waOrderNumber = $invoice->order?->increment_id ?? $order?->increment_id ?? null;
+                                        $waMessage = $waOrderNumber
+                                            ? "السلام عليكم، أهلاً بك في متجر بون بون. طلبك رقم #{$waOrderNumber} جاهز للإعداد والاستلام."
+                                            : 'السلام عليكم، أهلاً بك في متجر بون بون. طلبك جاهز للإعداد والاستلام.';
 
                                         if (preg_match('/^(?:\+965|00965|965)(\d{8})$/', $cleanPhone, $phoneMatches)) {
                                             $formattedPhone = $phoneMatches[1];
@@ -497,7 +504,7 @@
                                         }
                                     @endphp
 
-                                    <p><strong>@lang('shop::app.customers.account.orders.invoice-pdf.contact'):</strong> @if ($telHref)<a href="tel:{{ $telHref }}" dir="ltr" style="unicode-bidi: isolate; color: #000; text-decoration: none;">{{ $formattedPhone }}</a>@else<span dir="ltr" style="unicode-bidi: isolate;">{{ $formattedPhone }}</span>@endif</p>
+                                    <p><strong>@lang('shop::app.customers.account.orders.invoice-pdf.contact'):</strong> @if ($waDigits)<a href="https://wa.me/{{ $waDigits }}?text={{ rawurlencode($waMessage) }}" target="_blank" rel="noopener noreferrer" dir="ltr" style="unicode-bidi: isolate; color: #000; text-decoration: none;">{{ $formattedPhone }}</a>@else<span dir="ltr" style="unicode-bidi: isolate;">{{ $formattedPhone }}</span>@endif</p>
                                 </td>
                             </tr>
                         </tbody>
