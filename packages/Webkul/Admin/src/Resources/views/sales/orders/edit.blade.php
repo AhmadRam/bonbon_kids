@@ -311,8 +311,17 @@
                             </div>
 
                             <div>
-                                <label class="mb-1.5 block text-xs font-semibold text-gray-700 dark:text-gray-300">
-                                    @lang('admin::app.sales.invoices.edit.customer-phone')
+                                <label class="mb-1.5 flex items-center justify-between text-xs font-semibold text-gray-700 dark:text-gray-300">
+                                    <span>@lang('admin::app.sales.invoices.edit.customer-phone')</span>
+
+                                    <a
+                                        v-if="phone"
+                                        :href="'tel:' + String(phone).replace(/[^\d+]/g, '')"
+                                        dir="ltr"
+                                        class="font-normal text-blue-600 hover:underline dark:text-blue-400"
+                                    >
+                                        @{{ phone }}
+                                    </a>
                                 </label>
 
                                 <input

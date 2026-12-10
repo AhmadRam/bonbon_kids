@@ -168,7 +168,14 @@
                             </p>
 
                             <p class="text-gray-600 dark:text-gray-300">
-                                @{{ record.phone ?? 'N/A' }}
+                                <a
+                                    v-if="record.phone"
+                                    :href="'tel:' + String(record.phone).replace(/[^\d+]/g, '')"
+                                    dir="ltr"
+                                    class="text-blue-600 hover:underline dark:text-blue-400"
+                                    @click.stop
+                                >@{{ record.phone }}</a>
+                                <span v-else>N/A</span>
                             </p>
                         </div>
                     </div>

@@ -37,6 +37,13 @@
 
         {{ core()->country_name($address->country) }} @if ($address->postcode && $address->postcode !== '00000') ({{ $address->postcode }}) @endif<br>
 
-        {{ trans('admin::app.sales.orders.view.contact') }} : {{ $address->phone }}
+        {{ trans('admin::app.sales.orders.view.contact') }} :
+        @if ($address->phone)
+            <a
+                href="tel:{{ preg_replace('/[^\d+]/', '', (string) $address->phone) }}"
+                dir="ltr"
+                class="text-blue-600 hover:underline dark:text-blue-400"
+            >{{ $address->phone }}</a>
+        @endif
     </p>
 </div>

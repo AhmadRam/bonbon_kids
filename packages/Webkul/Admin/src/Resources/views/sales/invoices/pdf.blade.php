@@ -488,6 +488,7 @@
                                     @php
                                         $rawPhone = trim((string) ($displayAddress->phone ?? ''));
                                         $cleanPhone = preg_replace('/[\s\-\(\)]+/', '', $rawPhone);
+                                        $telHref = preg_replace('/[^\d+]/', '', $rawPhone);
 
                                         if (preg_match('/^(?:\+965|00965|965)(\d{8})$/', $cleanPhone, $phoneMatches)) {
                                             $formattedPhone = $phoneMatches[1];
@@ -496,7 +497,7 @@
                                         }
                                     @endphp
 
-                                    <p><strong>@lang('shop::app.customers.account.orders.invoice-pdf.contact'):</strong> <span dir="ltr" style="unicode-bidi: isolate;">{{ $formattedPhone }}</span></p>
+                                    <p><strong>@lang('shop::app.customers.account.orders.invoice-pdf.contact'):</strong> @if ($telHref)<a href="tel:{{ $telHref }}" dir="ltr" style="unicode-bidi: isolate; color: #000; text-decoration: none;">{{ $formattedPhone }}</a>@else<span dir="ltr" style="unicode-bidi: isolate;">{{ $formattedPhone }}</span>@endif</p>
                                 </td>
                             </tr>
                         </tbody>

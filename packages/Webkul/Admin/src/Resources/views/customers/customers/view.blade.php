@@ -204,7 +204,14 @@
                                     </p>
 
                                     <p class="text-gray-600 dark:text-gray-300">
-                                        @{{ "@lang('admin::app.customers.customers.view.phone')".replace(':phone', customer.phone ?? 'N/A') }}
+                                        @{{ "@lang('admin::app.customers.customers.view.phone')".replace(':phone', '') }}
+                                        <a
+                                            v-if="customer.phone"
+                                            :href="'tel:' + String(customer.phone).replace(/[^\d+]/g, '')"
+                                            dir="ltr"
+                                            class="text-blue-600 hover:underline dark:text-blue-400"
+                                        >@{{ customer.phone }}</a>
+                                        <span v-else>N/A</span>
                                     </p>
 
                                     <p class="text-gray-600 dark:text-gray-300">
@@ -277,7 +284,14 @@
                                         </p>
 
                                         <p class="text-gray-600 dark:text-gray-300">
-                                            @{{ '@lang('admin::app.customers.customers.view.phone')'.replace(':phone', address.phone ?? 'N/A') }}
+                                            @{{ '@lang('admin::app.customers.customers.view.phone')'.replace(':phone', '') }}
+                                            <a
+                                                v-if="address.phone"
+                                                :href="'tel:' + String(address.phone).replace(/[^\d+]/g, '')"
+                                                dir="ltr"
+                                                class="text-blue-600 hover:underline dark:text-blue-400"
+                                            >@{{ address.phone }}</a>
+                                            <span v-else>N/A</span>
                                         </p>
 
                                         <!-- E-mail -->
