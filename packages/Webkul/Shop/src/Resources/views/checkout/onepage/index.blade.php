@@ -251,10 +251,14 @@
                                 let selectedRate = null;
 
                                 if (shippingMethods) {
-                                    for (let carrier in shippingMethods) {
-                                        if (shippingMethods[carrier].rates && shippingMethods[carrier].rates.length > 0) {
-                                            selectedRate = shippingMethods[carrier].rates[0].method;
-                                            break;
+                                    if (shippingMethods.free?.rates?.length > 0) {
+                                        selectedRate = shippingMethods.free.rates[0].method;
+                                    } else {
+                                        for (let carrier in shippingMethods) {
+                                            if (shippingMethods[carrier].rates && shippingMethods[carrier].rates.length > 0) {
+                                                selectedRate = shippingMethods[carrier].rates[0].method;
+                                                break;
+                                            }
                                         }
                                     }
                                 }

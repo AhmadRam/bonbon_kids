@@ -1863,6 +1863,15 @@ return [
                 'channel_based' => true,
                 'locale_based' => true,
             ], [
+                'name' => 'minimum_order_amount',
+                'title' => 'admin::app.configuration.index.sales.shipping-methods.free-shipping.minimum-order-amount',
+                'info' => 'admin::app.configuration.index.sales.shipping-methods.free-shipping.minimum-order-amount-info',
+                'type' => 'text',
+                'depends' => 'active:1',
+                'validation' => 'nullable|numeric|min:0',
+                'channel_based' => true,
+                'locale_based' => false,
+            ], [
                 'name' => 'active',
                 'title' => 'admin::app.configuration.index.sales.shipping-methods.free-shipping.status',
                 'type' => 'boolean',
@@ -1911,6 +1920,15 @@ return [
                         'value' => 'per_order',
                     ],
                 ],
+                'channel_based' => true,
+                'locale_based' => false,
+            ], [
+                'name' => 'minimum_order_amount',
+                'title' => 'admin::app.configuration.index.sales.shipping-methods.free-shipping.minimum-order-amount',
+                'info' => 'admin::app.configuration.index.sales.shipping-methods.free-shipping.minimum-order-amount-info',
+                'type' => 'text',
+                'depends' => 'active:1',
+                'validation' => 'nullable|numeric|min:0',
                 'channel_based' => true,
                 'locale_based' => false,
             ], [
@@ -2013,7 +2031,7 @@ return [
             ],
         ],
     ], */
- /* [
+    /* [
         'key' => 'sales.payment_methods.razorpay',
         'name' => 'admin::app.configuration.index.sales.payment-methods.razorpay',
         'info' => 'admin::app.configuration.index.sales.payment-methods.razorpay-info',
@@ -2122,7 +2140,7 @@ return [
             ],
         ],
     ], */
- /* [
+    /* [
         'key' => 'sales.payment_methods.payu',
         'name' => 'admin::app.configuration.index.sales.payment-methods.payu',
         'info' => 'admin::app.configuration.index.sales.payment-methods.payu-info',
@@ -2192,7 +2210,7 @@ return [
             ],
         ],
     ], */
- /* [
+    /* [
         'key' => 'sales.payment_methods.paypal_smart_button',
         'name' => 'admin::app.configuration.index.sales.payment-methods.paypal-smart-button',
         'info' => 'admin::app.configuration.index.sales.payment-methods.paypal-smart-button-info',
@@ -2270,7 +2288,7 @@ return [
             ],
         ],
     ], */
- /* [
+    /* [
         'key' => 'sales.payment_methods.paypal_standard',
         'name' => 'admin::app.configuration.index.sales.payment-methods.paypal-standard',
         'info' => 'admin::app.configuration.index.sales.payment-methods.paypal-standard-info',
@@ -2332,7 +2350,7 @@ return [
             ],
         ],
     ], */
- [
+    [
         'key' => 'sales.payment_methods.cashondelivery',
         'name' => 'admin::app.configuration.index.sales.payment-methods.cash-on-delivery',
         'info' => 'admin::app.configuration.index.sales.payment-methods.cash-on-delivery-info',
@@ -2528,7 +2546,7 @@ return [
             ],
         ],
     ], */
- [
+    [
         'key' => 'sales.order_settings',
         'name' => 'admin::app.configuration.index.sales.order-settings.title',
         'info' => 'admin::app.configuration.index.sales.order-settings.info',

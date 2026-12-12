@@ -2,6 +2,7 @@
 
 namespace Webkul\Shipping\Carriers;
 
+use Webkul\Checkout\Facades\Cart;
 use Webkul\Checkout\Models\CartShippingRate;
 
 class Free extends AbstractShipping
@@ -19,6 +20,36 @@ class Free extends AbstractShipping
      * @var string
      */
     protected $method = 'free_free';
+
+    /**
+     * Checks if free shipping is available for the current cart.
+     *
+     * @return bool
+     */
+    public function isAvailable()
+    {
+        if (! $this->getConfigData('active')) {
+            return false;
+        }
+
+        $minimumOrderAmount = (float) $this->getConfigData('minimum_order_amount');
+
+        if ($minimumOrderAmount > 0) {
+            $cart = Cart::getCart();
+
+            if (! $cart) {
+                return false;
+            }
+
+            $cartBaseSubTotal = (float) $cart->items->sum('base_total');
+
+            if ($cartBaseSubTotal < $minimumOrderAmount) {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     /**
      * Calculate rate for free shipping.

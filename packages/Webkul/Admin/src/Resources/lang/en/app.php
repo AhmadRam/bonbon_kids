@@ -4898,6 +4898,8 @@ return [
                     'title' => 'Shipping Methods',
 
                     'free-shipping' => [
+                        'minimum-order-amount' => 'Minimum Order Amount',
+                        'minimum-order-amount-info' => 'Minimum order subtotal required to qualify for free shipping (set 0 or leave empty for no minimum).',
                         'description' => 'Description',
                         'page-title' => 'Free Shipping',
                         'status' => 'Status',

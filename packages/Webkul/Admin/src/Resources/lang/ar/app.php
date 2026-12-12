@@ -4898,6 +4898,8 @@ return [
                     'title' => 'طرق الشحن',
 
                     'free-shipping' => [
+                        'minimum-order-amount' => 'الحد الأدنى لقيمة الطلب',
+                        'minimum-order-amount-info' => 'الحد الأدنى لمبلغ الطلب للحصول على توصيل مجاني (اتركه 0 أو فارغاً للتعطيل).',
                         'description' => 'الوصف',
                         'page-title' => 'الشحن المجاني',
                         'status' => 'الحالة',

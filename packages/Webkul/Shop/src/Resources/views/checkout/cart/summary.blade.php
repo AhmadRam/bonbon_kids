@@ -13,6 +13,54 @@
 
     <!-- Cart Totals -->
     <div class="mt-6 grid gap-4 max-md:mt-2 max-md:gap-2.5">
+        <!-- Savings Breakdown (Before / After / You Saved) -->
+        <div
+            class="grid gap-2 rounded-xl border p-3.5"
+            style="background-color: #ecfdf5; border-color: #a7f3d0; color: #064e3b;"
+            v-if="cart.savings_amount && parseFloat(cart.savings_amount) > 0"
+        >
+            <div class="flex justify-between text-sm">
+                <span style="color: #065f46;">
+                    @lang('shop::app.checkout.cart.summary.before-discount')
+                </span>
+                <span class="text-zinc-500 line-through">
+                    @{{ cart.formatted_original_sub_total }}
+                </span>
+            </div>
+
+            <div class="flex justify-between text-sm">
+                <span style="color: #065f46;">
+                    @lang('shop::app.checkout.cart.summary.after-discount')
+                </span>
+                <span class="font-medium" style="color: #064e3b;">
+                    @{{ cart.formatted_discounted_sub_total }}
+                </span>
+            </div>
+
+            <div class="flex items-center justify-between border-t pt-2 text-base font-semibold" style="border-color: #a7f3d0; color: #047857;">
+                <span>
+                    @lang('shop::app.checkout.cart.summary.you-saved')
+                </span>
+                <span>
+                    @{{ cart.formatted_savings_amount }}
+                </span>
+            </div>
+        </div>
+
+        <!-- Free Shipping Threshold Progress -->
+        <div
+            class="rounded-xl border px-3.5 py-2.5 text-sm font-medium"
+            :style="cart.free_shipping_qualified ? 'background-color: #ecfdf5; border-color: #a7f3d0; color: #047857;' : 'background-color: #fffbeb; border-color: #fde68a; color: #92400e;'"
+            v-if="cart.free_shipping_threshold && parseFloat(cart.free_shipping_threshold) > 0"
+        >
+            <template v-if="cart.free_shipping_qualified">
+                @lang('shop::app.checkout.cart.summary.free-shipping-qualified')
+            </template>
+            <template v-else>
+                @{{ "@lang('shop::app.checkout.cart.summary.free-shipping-remaining')".replace(':amount', cart.formatted_free_shipping_remaining) }}
+            </template>
+        </div>
+
         <!-- Estimate Tax and Shipping -->
         @if (core()->getConfigData('sales.checkout.shopping_cart.estimate_shipping'))
             <template v-if="cart.have_stockable_items">

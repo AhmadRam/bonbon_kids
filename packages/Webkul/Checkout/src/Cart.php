@@ -868,17 +868,32 @@ class Cart
         $this->calculateItemsTax();
 
         if ($this->cart->haveStockableItems()) {
+            $freeShippingMin = (float) core()->getConfigData('sales.carriers.free.minimum_order_amount');
+
             if (
                 ! $this->cart->shipping_method
                 || ! $this->cart->shipping_rates->where('method', $this->cart->shipping_method)->first()
+                || $freeShippingMin > 0
             ) {
                 Shipping::collectRates();
 
                 $this->cart->load('shipping_rates');
 
-                if ($firstRate = $this->cart->shipping_rates->first()) {
-                    $this->cart->shipping_method = $firstRate->method;
+                $freeRate = $freeShippingMin > 0
+                    ? $this->cart->shipping_rates->where('method', 'free_free')->first()
+                    : null;
+
+                if ($freeRate) {
+                    $this->cart->shipping_method = $freeRate->method;
                     $this->cart->save();
+                } elseif (
+                    ! $this->cart->shipping_method
+                    || ! $this->cart->shipping_rates->where('method', $this->cart->shipping_method)->first()
+                ) {
+                    if ($firstRate = $this->cart->shipping_rates->first()) {
+                        $this->cart->shipping_method = $firstRate->method;
+                        $this->cart->save();
+                    }
                 }
             }
         } else {

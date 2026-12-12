@@ -17,6 +17,13 @@ class CartItemResource extends JsonResource
      */
     public function toArray($request)
     {
+        $regularProduct = $this->child?->product ?? $this->product;
+        $regularBasePrice = (float) ($regularProduct?->price ?? $this->base_price);
+        $effectiveBasePrice = max($regularBasePrice, (float) $this->base_price);
+        $originalPrice = core()->convertPrice($effectiveBasePrice);
+        $originalTotal = core()->convertPrice($effectiveBasePrice * $this->quantity);
+        $hasDiscount = ($originalPrice - (float) $this->price) > 0.001;
+
         return [
             'id' => $this->id,
             'quantity' => $this->quantity,
@@ -24,10 +31,15 @@ class CartItemResource extends JsonResource
             'name' => $this->name,
             'price' => $this->price,
             'formatted_price' => core()->formatPrice($this->price),
+            'original_price' => $originalPrice,
+            'formatted_original_price' => core()->formatPrice($originalPrice),
+            'has_discount' => $hasDiscount,
             'price_incl_tax' => $this->price_incl_tax,
             'formatted_price_incl_tax' => core()->formatPrice($this->price_incl_tax),
             'total' => $this->total,
             'formatted_total' => core()->formatPrice($this->total),
+            'original_total' => $originalTotal,
+            'formatted_original_total' => core()->formatPrice($originalTotal),
             'total_incl_tax' => $this->total_incl_tax,
             'formatted_total_incl_tax' => core()->formatPrice($this->total_incl_tax),
             'discount_amount' => $this->discount_amount,

@@ -111,6 +111,16 @@
                 methods: {
                     handler(newVal) {
                         if (newVal && Object.keys(newVal).length > 0) {
+                            if (newVal.free?.rates?.length > 0) {
+                                let freeRate = newVal.free.rates[0];
+
+                                if (this.selectedMethod != freeRate.method) {
+                                    this.store(freeRate.method);
+                                }
+
+                                return;
+                            }
+
                             for (let carrier in newVal) {
                                 if (newVal[carrier].rates && newVal[carrier].rates.length > 0) {
                                     let firstRate = newVal[carrier].rates[0];

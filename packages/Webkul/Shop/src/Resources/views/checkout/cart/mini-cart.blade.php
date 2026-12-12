@@ -261,6 +261,34 @@
                     class="grid-col-1 grid gap-5 max-md:gap-2.5"
                 >
                     <div
+                        class="mx-6 mt-2 grid gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs max-md:mx-4"
+                        style="background-color: #ecfdf5; border-color: #a7f3d0; color: #065f46;"
+                        v-if="! isLoading && cart?.savings_amount && parseFloat(cart.savings_amount) > 0"
+                    >
+                        <div class="flex items-center justify-between">
+                            <span>@lang('shop::app.checkout.cart.summary.before-discount')</span>
+                            <span class="text-zinc-500 line-through">@{{ cart.formatted_original_sub_total }}</span>
+                        </div>
+                        <div class="flex items-center justify-between font-semibold" style="color: #047857;">
+                            <span>@lang('shop::app.checkout.cart.summary.you-saved')</span>
+                            <span>@{{ cart.formatted_savings_amount }}</span>
+                        </div>
+                    </div>
+
+                    <div
+                        class="mx-6 mt-1 rounded-xl border px-3.5 py-2 text-xs font-medium max-md:mx-4"
+                        :style="cart.free_shipping_qualified ? 'background-color: #ecfdf5; border-color: #a7f3d0; color: #047857;' : 'background-color: #fffbeb; border-color: #fde68a; color: #92400e;'"
+                        v-if="! isLoading && cart?.free_shipping_threshold && parseFloat(cart.free_shipping_threshold) > 0"
+                    >
+                        <template v-if="cart.free_shipping_qualified">
+                            @lang('shop::app.checkout.cart.summary.free-shipping-qualified')
+                        </template>
+                        <template v-else>
+                            @{{ "@lang('shop::app.checkout.cart.summary.free-shipping-remaining')".replace(':amount', cart.formatted_free_shipping_remaining) }}
+                        </template>
+                    </div>
+
+                    <div
                         class="my-8 flex items-center justify-between border-b border-zinc-200 px-6 pb-2 max-md:my-0 max-md:border-t max-md:px-5 max-md:py-2"
                         :class="{'!justify-end': isLoading}"
                     >
