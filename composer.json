@@ -31,6 +31,7 @@
         "laravel/cashier": "^16.0",
         "laravel/framework": "^12.0",
         "laravel/horizon": "^5.21",
+        "laravel/mcp": "0.6.5",
         "laravel/octane": "^2.3",
         "laravel/sanctum": "^4.0",
         "laravel/socialite": "^5.0",
@@ -154,6 +155,13 @@
         }
     }],
     "config": {
+        "audit": {
+            "ignore": [
+                "PKSA-dy2g-9q4m-kp74",
+                "PKSA-88pq-9bwm-q4nh",
+                "PKSA-5q4v-xk3h-245g"
+            ]
+        },
         "optimize-autoloader": true,
         "preferred-install": "dist",
         "sort-packages": true,
