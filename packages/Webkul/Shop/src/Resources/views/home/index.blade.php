@@ -80,6 +80,26 @@
     @endif
 @endpush
 
+@push('styles')
+    <style>
+        /* Hide under-1-dinar group card from homepage static sections & center remaining offer banner */
+        .groups-wrap .group-card:has(a[href*="under-1-dinar"]),
+        .groups-wrap .group-card-rect:has(a[href*="under-1-dinar"]),
+        .groups-wrap .group-card-banner:has(a[href*="under-1-dinar"]),
+        .groups-wrap a[href*="under-1-dinar"] {
+            display: none !important;
+        }
+        .groups-wrap .groups-rects {
+            justify-content: center !important;
+        }
+        .groups-wrap .groups-rects .group-card-rect {
+            width: 100% !important;
+            max-width: 600px !important;
+            margin: 0 auto !important;
+        }
+    </style>
+@endpush
+
 <x-shop::layouts>
     <!-- Page Title -->
     <x-slot:title>
@@ -250,22 +270,6 @@
             .group-card-banner .g-img-banner span {
                 font-size: 22px !important;
             }
-        }
-
-        /* Hide under-1-dinar group card from homepage static sections & center remaining offer banner */
-        .groups-wrap .group-card:has(a[href*="under-1-dinar"]),
-        .groups-wrap .group-card-rect:has(a[href*="under-1-dinar"]),
-        .groups-wrap .group-card-banner:has(a[href*="under-1-dinar"]),
-        .groups-wrap a[href*="under-1-dinar"] {
-            display: none !important;
-        }
-        .groups-wrap .groups-rects {
-            justify-content: center !important;
-        }
-        .groups-wrap .groups-rects .group-card-rect {
-            width: 100% !important;
-            max-width: 600px !important;
-            margin: 0 auto !important;
         }
     </style>
 @endpush
