@@ -110,6 +110,7 @@
                     isOpen: false,
                     products: [],
                     addingId: null,
+                    autoOpenOnBrowse: @json((bool) config('store_features.under_one_dinar.show_popup_on_browse', false)),
                     minThreshold: {{ (float) config('store_features.under_one_dinar.min_cart_subtotal', 10.0) }},
                     storageKey: 'bonbon_under_one_dinar_dismissed',
                 };
@@ -127,6 +128,10 @@
 
             methods: {
                 handleCartUpdate(cart) {
+                    if (! this.autoOpenOnBrowse) {
+                        return;
+                    }
+
                     if (! cart || parseFloat(cart.sub_total || 0) < this.minThreshold) {
                         sessionStorage.removeItem(this.storageKey);
                         this.isOpen = false;

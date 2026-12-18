@@ -38,14 +38,15 @@
                         @php
                             $rootCategory = app('Webkul\Category\Repositories\CategoryRepository')->findOneByField('parent_id', null);
                             $hiddenSlug = config('store_features.under_one_dinar.slug', 'under-1-dinar');
+                            $hideUnderOne = config('store_features.under_one_dinar.hide_from_storefront', false);
                             $groups = $rootCategory
                                 ? app('Webkul\Category\Repositories\CategoryRepository')
                                     ->findWhere(['parent_id' => $rootCategory->id, 'status' => 1])
-                                    ->reject(fn ($group) => $group->slug === $hiddenSlug)
+                                    ->when($hideUnderOne, fn ($col) => $col->reject(fn ($group) => $group->slug === $hiddenSlug))
                                 : collect([]);
 
                             $desiredOrder = [
-                                'toddlers-toys', 'boys-toys', 'girls-toys', 'educational-toys', 'smart-toys', 'outdoor-toys', 'offers'
+                                'toddlers-toys', 'boys-toys', 'girls-toys', 'educational-toys', 'smart-toys', 'outdoor-toys', 'indoor-toys', 'under-1-dinar', 'offers-discounts', 'offers'
                             ];
                             $groups = $groups->sortBy(function($group) use ($desiredOrder) {
                                 $pos = array_search($group->slug, $desiredOrder);

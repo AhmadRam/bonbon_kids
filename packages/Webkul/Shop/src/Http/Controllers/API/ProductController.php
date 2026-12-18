@@ -79,6 +79,21 @@ class ProductController extends APIController
             }
         }
 
+        if (request()->boolean('exclude_under_one_dinar')) {
+            $underOneSlug = config('store_features.under_one_dinar.slug', 'under-1-dinar');
+            $underOneProductIds = DB::table('product_categories')
+                ->join('category_translations', 'product_categories.category_id', '=', 'category_translations.category_id')
+                ->where('category_translations.slug', $underOneSlug)
+                ->pluck('product_categories.product_id')
+                ->unique()
+                ->toArray();
+
+            if (! empty($underOneProductIds)) {
+                $existingExcluded = ! empty($params['exclude_ids']) ? explode(',', (string) $params['exclude_ids']) : [];
+                $params['exclude_ids'] = implode(',', array_unique(array_merge($existingExcluded, $underOneProductIds)));
+            }
+        }
+
         $products = $this->productRepository
             ->setSearchEngine($searchEngine)
             ->getAll(array_merge($params, [

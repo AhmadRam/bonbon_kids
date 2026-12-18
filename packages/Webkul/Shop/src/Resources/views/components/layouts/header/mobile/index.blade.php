@@ -516,8 +516,11 @@
                                 const categories = JSON.parse(stored);
 
                                 if (Array.isArray(categories) && categories.length > 0) {
+                                    const shouldHide = @json((bool) config('store_features.under_one_dinar.hide_from_storefront', false));
                                     const hiddenSlug = @json(config('store_features.under_one_dinar.slug', 'under-1-dinar'));
-                                    this.categories = categories.filter((c) => c.slug !== hiddenSlug);
+                                    this.categories = shouldHide
+                                        ? categories.filter((c) => c.slug !== hiddenSlug)
+                                        : categories;
                                     this.isLoading = false;
 
                                     return;

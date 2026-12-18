@@ -63,6 +63,7 @@ class CartRule
         if (
             ! $this->haveCartRules()
             && ! (float) $cart->base_discount_amount
+            && ! $this->hasMixBundleItems($cart)
         ) {
             return;
         }
@@ -83,6 +84,8 @@ class CartRule
                 $this->divideDiscount($item);
             }
         }
+
+        $this->applyMixBundleDiscounts($cart);
 
         $this->cart->update([
             'applied_cart_rule_ids' => implode(',', array_unique($appliedCartRuleIds, SORT_REGULAR)),
@@ -683,5 +686,76 @@ class CartRule
     public function haveCartRules(): bool
     {
         return (bool) $this->getCartRuleQuery()->count();
+    }
+
+    /**
+     * Determine whether any cart item belongs to a custom mix-and-match bundle.
+     */
+    protected function hasMixBundleItems($cart): bool
+    {
+        if (! config('store_features.build_bundle.enabled', true)) {
+            return false;
+        }
+
+        return $cart->items->contains(fn ($item) => ! empty($item->additional['mix_bundle_id']));
+    }
+
+    /**
+     * Apply tiered percentage discounts to mix-and-match bundle groups in the cart.
+     */
+    protected function applyMixBundleDiscounts($cart): void
+    {
+        if (! config('store_features.build_bundle.enabled', true)) {
+            return;
+        }
+
+        $tiers = config('store_features.build_bundle.tiers', []);
+
+        if (empty($tiers)) {
+            return;
+        }
+
+        $bundleGroups = $cart->items
+            ->filter(fn ($item) => ! empty($item->additional['mix_bundle_id']))
+            ->groupBy(fn ($item) => $item->additional['mix_bundle_id']);
+
+        foreach ($bundleGroups as $groupItems) {
+            $groupQty = (int) $groupItems->sum(fn ($item) => (int) $item->quantity);
+
+            if ($groupQty <= 1) {
+                continue;
+            }
+
+            $matchedTier = 0;
+
+            foreach (array_keys($tiers) as $tierQty) {
+                $tierInt = (int) $tierQty;
+
+                if ($tierInt <= $groupQty && $tierInt > $matchedTier) {
+                    $matchedTier = $tierInt;
+                }
+            }
+
+            $percent = (float) ($tiers[$matchedTier]['discount_percent'] ?? 0);
+
+            if ($percent <= 0) {
+                continue;
+            }
+
+            foreach ($groupItems as $item) {
+                $lineTotal = (float) $item->price * (int) $item->quantity;
+                $baseLineTotal = (float) $item->base_price * (int) $item->quantity;
+
+                $bundleDiscount = round($lineTotal * ($percent / 100), 4);
+                $baseBundleDiscount = round($baseLineTotal * ($percent / 100), 4);
+
+                if ($baseBundleDiscount > (float) $item->base_discount_amount) {
+                    $item->discount_amount = min($bundleDiscount, $lineTotal);
+                    $item->base_discount_amount = min($baseBundleDiscount, $baseLineTotal);
+                    $item->discount_percent = max((float) $item->discount_percent, $percent);
+                    $item->save();
+                }
+            }
+        }
     }
 }

@@ -316,6 +316,10 @@ class CartController extends APIController
      */
     protected function ensureUnderOneDinarThreshold($product): void
     {
+        if (! config('store_features.under_one_dinar.enforce_min_cart_to_buy', false)) {
+            return;
+        }
+
         $hiddenSlug = config('store_features.under_one_dinar.slug', 'under-1-dinar');
         $minThreshold = (float) config('store_features.under_one_dinar.min_cart_subtotal', 10.0);
 
@@ -362,12 +366,18 @@ class CartController extends APIController
 
         try {
             $cart = null;
+            $bundleId = uniqid('mix_', true);
+            $underOneSlug = config('store_features.under_one_dinar.slug', 'under-1-dinar');
 
             foreach (request()->input('product_ids') as $productId) {
-                $product = $this->productRepository->with('parent')->findOrFail($productId);
+                $product = $this->productRepository->with(['parent', 'categories'])->findOrFail($productId);
 
                 if (! $product->status) {
                     throw new \Exception(trans('shop::app.checkout.cart.inactive-add'));
+                }
+
+                if ($product->categories->contains('slug', $underOneSlug)) {
+                    throw new \Exception(trans('shop::app.products.view.build-bundle.under-one-excluded'));
                 }
 
                 $this->ensureUnderOneDinarThreshold($product);
@@ -375,8 +385,12 @@ class CartController extends APIController
                 $cart = Cart::addProduct($product, [
                     'product_id' => $product->id,
                     'quantity' => 1,
+                    'mix_bundle_id' => $bundleId,
                 ]);
             }
+
+            Cart::collectTotals();
+            $cart = Cart::getCart();
 
             return new JsonResource([
                 'data' => $cart ? new CartResource($cart) : null,

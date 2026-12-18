@@ -18,22 +18,20 @@
     {!! view_render_event('bagisto.shop.checkout.onepage.header.before') !!}
 
     <!-- Page Header -->
-    <div class="flex-wrap">
-        <div class="flex w-full justify-between border border-b border-l-0 border-r-0 border-t-0 px-[60px] py-4 max-lg:px-8 max-sm:px-4">
-            <div class="flex items-center gap-x-14 max-[1180px]:gap-x-9">
-                <a
-                    href="{{ route('shop.home.index') }}"
-                    class="flex min-h-[30px]"
-                    aria-label="@lang('shop::checkout.onepage.index.bagisto')"
+    <div class="border-b border-zinc-200 bg-white px-4">
+        <div class="mx-auto flex w-full max-w-[720px] items-center justify-between py-3.5">
+            <a
+                href="{{ route('shop.home.index') }}"
+                class="flex min-h-[30px] items-center"
+                aria-label="@lang('shop::checkout.onepage.index.bagisto')"
+            >
+                <img
+                    src="{{ core()->getCurrentChannel()->logo_url ?? bagisto_asset('images/logo.svg') }}"
+                    alt="{{ config('app.name') }}"
+                    width="131"
+                    height="29"
                 >
-                    <img
-                        src="{{ core()->getCurrentChannel()->logo_url ?? bagisto_asset('images/logo.svg') }}"
-                        alt="{{ config('app.name') }}"
-                        width="131"
-                        height="29"
-                    >
-                </a>
-            </div>
+            </a>
 
             @guest('customer')
                 @include('shop::checkout.login')
@@ -44,13 +42,43 @@
     {!! view_render_event('bagisto.shop.checkout.onepage.header.after') !!}
 
     <!-- Page Content -->
-    <div class="container px-[60px] max-lg:px-8 max-sm:px-4">
+    <div class="mx-auto w-full max-w-[720px] px-4 pt-5 max-md:pt-4">
 
         {!! view_render_event('bagisto.shop.checkout.onepage.breadcrumbs.before') !!}
 
         <!-- Breadcrumbs -->
         @if ((core()->getConfigData('general.general.breadcrumbs.shop')))
-            <x-shop::breadcrumbs name="checkout" />
+            <nav
+                aria-label="Breadcrumb"
+                class="mb-4"
+            >
+                <ol class="flex flex-wrap items-center gap-2 text-sm max-sm:text-xs">
+                    <li class="flex items-center gap-2 font-medium text-navyBlue">
+                        <a
+                            href="{{ route('shop.home.index') }}"
+                            class="hover:underline"
+                        >
+                            @lang('shop::app.checkout.onepage.index.home')
+                        </a>
+                        <span class="icon-arrow-right rtl:icon-arrow-left text-base text-zinc-400"></span>
+                    </li>
+                    <li class="flex items-center gap-2 font-medium text-navyBlue">
+                        <a
+                            href="{{ route('shop.checkout.cart.index') }}"
+                            class="hover:underline"
+                        >
+                            @lang('shop::app.checkout.cart.index.cart')
+                        </a>
+                        <span class="icon-arrow-right rtl:icon-arrow-left text-base text-zinc-400"></span>
+                    </li>
+                    <li
+                        class="font-medium text-zinc-500"
+                        aria-current="page"
+                    >
+                        @lang('shop::app.checkout.onepage.index.checkout')
+                    </li>
+                </ol>
+            </nav>
         @endif
 
         {!! view_render_event('bagisto.shop.checkout.onepage.breadcrumbs.after') !!}
@@ -85,7 +113,10 @@
                                 <div class="flex items-center gap-2">
                                     <span class="text-base font-semibold text-navyBlue max-md:text-sm">
                                         @lang('shop::app.checkout.onepage.summary.cart-summary')
-                                        (@{{ cart.items_qty }})
+                                    </span>
+
+                                    <span class="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-navyBlue">
+                                        @{{ Math.round(Number(cart.items_qty || 0)) }} @lang('shop::app.checkout.onepage.summary.items-unit')
                                     </span>
 
                                     <span
@@ -160,6 +191,10 @@
                             </div>
                         </div>
                     </div>
+
+                    @if (config('store_features.under_one_dinar.show_temu_checkout_offer', true))
+                        <x-shop::checkout.temu-under-one-dinar />
+                    @endif
 
                     <div
                         class="grid gap-5 max-md:gap-4"
@@ -238,7 +273,7 @@
 
                         hasSentBeginCheckout: false,
 
-                        showOrderItems: false,
+                        showOrderItems: true,
                     }
                 },
 

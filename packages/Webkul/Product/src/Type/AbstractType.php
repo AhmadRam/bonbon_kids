@@ -874,6 +874,10 @@ abstract class AbstractType
             }
         }
 
+        if (($options1['mix_bundle_id'] ?? null) !== ($options2['mix_bundle_id'] ?? null)) {
+            return false;
+        }
+
         return true;
     }
 

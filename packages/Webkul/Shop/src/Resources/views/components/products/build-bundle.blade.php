@@ -378,9 +378,11 @@
                     this.pickerOpen = true;
 
                     if (! this.categories.length) {
+                        const underOneSlug = @json(config('store_features.under_one_dinar.slug', 'under-1-dinar'));
+
                         this.$axios.get("{{ route('shop.api.categories.tree') }}")
                             .then((res) => {
-                                this.categories = res.data.data || [];
+                                this.categories = (res.data.data || []).filter((c) => c.slug !== underOneSlug);
                             })
                             .catch(() => {});
                     }
@@ -405,6 +407,7 @@
 
                     const params = {
                         limit: 18,
+                        exclude_under_one_dinar: 1,
                     };
 
                     if (this.searchQuery.trim()) {

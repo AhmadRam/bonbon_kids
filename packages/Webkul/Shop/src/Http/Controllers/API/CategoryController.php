@@ -54,8 +54,10 @@ class CategoryController extends APIController
 
         $categories = $this->categoryRepository
             ->getVisibleCategoryTree(core()->getCurrentChannel()->root_category_id)
-            ->reject(fn ($category) => $category->slug === $hiddenSlug)
-            ->values();
+            ->when(
+                config('store_features.under_one_dinar.hide_from_storefront', false),
+                fn ($collection) => $collection->reject(fn ($category) => $category->slug === $hiddenSlug)->values()
+            );
 
         return CategoryTreeResource::collection($categories);
     }
@@ -109,9 +111,12 @@ class CategoryController extends APIController
             $query = $this->categoryRepository->getModel()
                 ->where('parent_id', $rootCategoryId)
                 ->where('status', 1)
-                ->whereDoesntHave('translations', function ($q) use ($hiddenSlug) {
-                    $q->where('slug', $hiddenSlug);
-                })
+                ->when(
+                    config('store_features.under_one_dinar.hide_from_storefront', false),
+                    fn ($q) => $q->whereDoesntHave('translations', function ($sub) use ($hiddenSlug) {
+                        $sub->where('slug', $hiddenSlug);
+                    })
+                )
                 ->whereHas('products');
 
             if ($search = request('search')) {

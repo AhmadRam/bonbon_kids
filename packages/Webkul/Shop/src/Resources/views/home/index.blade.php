@@ -80,25 +80,27 @@
     @endif
 @endpush
 
-@push('styles')
-    <style>
-        /* Hide under-1-dinar group card from homepage static sections & center remaining offer banner */
-        .groups-wrap .group-card:has(a[href*="under-1-dinar"]),
-        .groups-wrap .group-card-rect:has(a[href*="under-1-dinar"]),
-        .groups-wrap .group-card-banner:has(a[href*="under-1-dinar"]),
-        .groups-wrap a[href*="under-1-dinar"] {
-            display: none !important;
-        }
-        .groups-wrap .groups-rects {
-            justify-content: center !important;
-        }
-        .groups-wrap .groups-rects .group-card-rect {
-            width: 100% !important;
-            max-width: 600px !important;
-            margin: 0 auto !important;
-        }
-    </style>
-@endpush
+@if (config('store_features.under_one_dinar.hide_from_storefront', false))
+    @push('styles')
+        <style>
+            /* Hide under-1-dinar group card from homepage static sections & center remaining offer banner */
+            .groups-wrap .group-card:has(a[href*="under-1-dinar"]),
+            .groups-wrap .group-card-rect:has(a[href*="under-1-dinar"]),
+            .groups-wrap .group-card-banner:has(a[href*="under-1-dinar"]),
+            .groups-wrap a[href*="under-1-dinar"] {
+                display: none !important;
+            }
+            .groups-wrap .groups-rects {
+                justify-content: center !important;
+            }
+            .groups-wrap .groups-rects .group-card-rect {
+                width: 100% !important;
+                max-width: 600px !important;
+                margin: 0 auto !important;
+            }
+        </style>
+    @endpush
+@endif
 
 <x-shop::layouts>
     <!-- Page Title -->
@@ -117,13 +119,15 @@
         @switch ($customization->type)
             @case ($customization::IMAGE_CAROUSEL)
                 @php
-                    $hiddenSlug = config('store_features.under_one_dinar.slug', 'under-1-dinar');
+                    if (config('store_features.under_one_dinar.hide_from_storefront', false)) {
+                        $hiddenSlug = config('store_features.under_one_dinar.slug', 'under-1-dinar');
 
-                    if (! empty($data['images']) && is_array($data['images'])) {
-                        $data['images'] = array_values(array_filter(
-                            $data['images'],
-                            fn ($slide) => ! str_contains($slide['link'] ?? '', $hiddenSlug)
-                        ));
+                        if (! empty($data['images']) && is_array($data['images'])) {
+                            $data['images'] = array_values(array_filter(
+                                $data['images'],
+                                fn ($slide) => ! str_contains($slide['link'] ?? '', $hiddenSlug)
+                            ));
+                        }
                     }
                 @endphp
 

@@ -47,8 +47,10 @@ class HomeController extends Controller
 
         $categories = $this->categoryRepository
             ->getVisibleCategoryTree(core()->getCurrentChannel()->root_category_id)
-            ->reject(fn ($category) => $category->slug === $hiddenSlug)
-            ->values();
+            ->when(
+                config('store_features.under_one_dinar.hide_from_storefront', false),
+                fn ($collection) => $collection->reject(fn ($category) => $category->slug === $hiddenSlug)->values()
+            );
 
         $categories = CategoryTreeResource::collection($categories);
 

@@ -653,7 +653,7 @@
                                     {!! view_render_event('bagisto.shop.products.view.buy_now.after', ['product' => $product]) !!}
                                 @endif
 
-                                @if (config('store_features.build_bundle.enabled', true) && $isProductInStock && $product->type === 'simple')
+                                @if (config('store_features.build_bundle.enabled', true) && $isProductInStock && $product->type === 'simple' && ! $product->categories->contains('slug', config('store_features.under_one_dinar.slug', 'under-1-dinar')))
                                     <x-shop::products.build-bundle :product="$product" />
                                 @endif
 
