@@ -227,6 +227,23 @@
                                 </div>
                             </div>
                         </div>
+
+                        <!-- Under 1 Dinar Unlocked Banner -->
+                        <div
+                            v-if="parseFloat(cart?.sub_total || 0) >= {{ (float) config('store_features.under_one_dinar.min_cart_subtotal', 10.0) }}"
+                            class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 flex items-center justify-between gap-2"
+                        >
+                            <div class="text-xs font-medium text-emerald-800">
+                                🎁 @lang('shop::app.checkout.cart.under-one-dinar-banner')
+                            </div>
+                            <button
+                                type="button"
+                                class="flex-shrink-0 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                                @click="$emitter.emit('open-under-one-dinar-upsell')"
+                            >
+                                @lang('shop::app.checkout.cart.under-one-dinar-browse')
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Empty Cart Section -->

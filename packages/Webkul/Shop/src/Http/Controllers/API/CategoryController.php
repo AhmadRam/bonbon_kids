@@ -50,7 +50,12 @@ class CategoryController extends APIController
      */
     public function tree(): JsonResource
     {
-        $categories = $this->categoryRepository->getVisibleCategoryTree(core()->getCurrentChannel()->root_category_id);
+        $hiddenSlug = config('store_features.under_one_dinar.slug', 'under-1-dinar');
+
+        $categories = $this->categoryRepository
+            ->getVisibleCategoryTree(core()->getCurrentChannel()->root_category_id)
+            ->reject(fn ($category) => $category->slug === $hiddenSlug)
+            ->values();
 
         return CategoryTreeResource::collection($categories);
     }
@@ -99,9 +104,14 @@ class CategoryController extends APIController
         if ($attributeId === 999999) {
             $rootCategoryId = core()->getCurrentChannel()->root_category_id ?? 1;
 
+            $hiddenSlug = config('store_features.under_one_dinar.slug', 'under-1-dinar');
+
             $query = $this->categoryRepository->getModel()
                 ->where('parent_id', $rootCategoryId)
                 ->where('status', 1)
+                ->whereDoesntHave('translations', function ($q) use ($hiddenSlug) {
+                    $q->where('slug', $hiddenSlug);
+                })
                 ->whereHas('products');
 
             if ($search = request('search')) {

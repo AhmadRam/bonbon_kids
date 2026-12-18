@@ -1,18 +1,14 @@
 {!! view_render_event('bagisto.shop.checkout.onepage.address.before') !!}
 
-<!-- Accordion Blade Component -->
-<x-shop::accordion class="mb-7 mt-8 overflow-hidden rounded-xl !border-b-0 max-md:mb-0 max-md:mt-0 max-md:rounded-lg max-md:!border-none max-md:!bg-gray-100">
-    <!-- Accordion Header Component Slot -->
-    <x-slot:header class="!p-0 max-md:!mb-0 max-md:rounded-t-md max-md:!p-3 max-md:text-sm max-md:font-medium max-sm:!p-2">
-        <div class="flex items-center justify-between">
-            <h2 class="text-2xl font-medium max-md:text-base">
-                @lang('shop::app.checkout.onepage.address.title')
-            </h2>
-        </div>
-    </x-slot>
+<!-- Address Card -->
+<div class="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm max-md:rounded-xl max-md:p-4">
+    <div class="mb-4 border-b border-zinc-100 pb-3">
+        <h2 class="text-xl font-semibold text-navyBlue max-md:text-base">
+            @lang('shop::app.checkout.onepage.address.title')
+        </h2>
+    </div>
 
-    <!-- Accordion Content Component Slot -->
-    <x-slot:content class="mt-8 !p-0 max-md:mt-0 max-md:rounded-t-none max-md:border max-md:border-t-0 max-md:!p-4">
+    <div>
         <!-- If the customer is guest -->
         <template v-if="cart.is_guest">
             @include('shop::checkout.onepage.address.guest')
@@ -22,7 +18,7 @@
         <template v-else>
             @include('shop::checkout.onepage.address.customer')
         </template>
-    </x-slot:content>
-</x-shop::accordion>
+    </div>
+</div>
 
 {!! view_render_event('bagisto.shop.checkout.onepage.address.after') !!}

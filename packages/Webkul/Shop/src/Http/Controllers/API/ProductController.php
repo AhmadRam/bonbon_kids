@@ -276,4 +276,42 @@ class ProductController extends APIController
 
         return ProductResource::collection($cartCategoryProducts);
     }
+
+    /**
+     * Get products from the hidden under-1-dinar category for cart upsell.
+     */
+    public function underOneDinarProducts(): JsonResource
+    {
+        $slug = config('store_features.under_one_dinar.slug', 'under-1-dinar');
+        $category = $this->categoryRepository->findBySlug($slug);
+
+        if (! $category || ! $category->status) {
+            return ProductResource::collection(collect());
+        }
+
+        $searchEngine = 'database';
+
+        if (core()->getConfigData('catalog.products.search.engine') == 'elastic') {
+            $searchEngine = core()->getConfigData('catalog.products.search.storefront_mode');
+        }
+
+        $products = $this->productRepository
+            ->setSearchEngine($searchEngine)
+            ->getAll([
+                'category_id' => $category->id,
+                'channel_id' => core()->getCurrentChannel()->id,
+                'status' => 1,
+                'visible_individually' => 1,
+                'limit' => config('store_features.under_one_dinar.max_upsell_items', 12),
+                'sort' => 'rand',
+                'order' => 'rand',
+            ]);
+
+        return ProductResource::collection($products)->additional([
+            'meta' => [
+                'min_cart_subtotal' => (float) config('store_features.under_one_dinar.min_cart_subtotal', 10.0),
+                'category_name' => $category->name,
+            ],
+        ]);
+    }
 }

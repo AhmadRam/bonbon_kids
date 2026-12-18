@@ -43,7 +43,12 @@ class HomeController extends Controller
             'theme_code' => core()->getCurrentChannel()->theme,
         ]);
 
-        $categories = $this->categoryRepository->getVisibleCategoryTree(core()->getCurrentChannel()->root_category_id);
+        $hiddenSlug = config('store_features.under_one_dinar.slug', 'under-1-dinar');
+
+        $categories = $this->categoryRepository
+            ->getVisibleCategoryTree(core()->getCurrentChannel()->root_category_id)
+            ->reject(fn ($category) => $category->slug === $hiddenSlug)
+            ->values();
 
         $categories = CategoryTreeResource::collection($categories);
 

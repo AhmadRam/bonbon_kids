@@ -1,68 +1,23 @@
-<!-- Header -->
-<div class="flex justify-between items-center max-md:py-4 border-b border-zinc-200 pb-4 max-md:pb-3 max-md:border-none">
-    <h1 class="text-2xl font-medium max-md:text-base">
-        @lang('shop::app.checkout.onepage.summary.cart-summary')
-    </h1>
-    <a href="{{ route('shop.checkout.cart.index') }}" class="text-sm font-semibold text-toyBlue hover:underline hover:opacity-80 transition-all flex items-center gap-1">
-        تعديل السلة
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-        </svg>
-    </a>
-</div>
+<div class="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm max-md:rounded-xl max-md:p-4">
+    <!-- Header -->
+    <div class="mb-4 flex items-center justify-between border-b border-zinc-100 pb-3">
+        <h2 class="text-xl font-semibold text-navyBlue max-md:text-base">
+            @lang('shop::app.checkout.onepage.summary.cart-summary')
+        </h2>
 
-<!-- Cart Items -->
-<div class="mt-10 grid border-b border-zinc-200 max-md:mt-3 max-sm:mt-0">
-    <div
-        class="flex gap-x-4 pb-5 max-md:gap-x-3 max-md:pb-4"
-        v-for="item in cart.items"
-    >
-        {!! view_render_event('bagisto.shop.checkout.onepage.summary.item_image.before') !!}
-
-        <img
-            class="h-[90px] max-h-[90px] w-[90px] max-w-[90px] rounded-xl max-md:h-20 max-md:max-h-20 max-md:max-w-20 max-md:rounded-lg"
-            :src="item.base_image.small_image_url"
-            :alt="item.name"
-            width="110"
-            height="110"
-        />
-
-        {!! view_render_event('bagisto.shop.checkout.onepage.summary.item_image.after') !!}
-
-        <div>
-            {!! view_render_event('bagisto.shop.checkout.onepage.summary.item_name.before') !!}
-
-            <p class="text-base text-navyBlue max-md:text-sm max-md:font-medium">
-                @{{ item.name }}
-            </p>
-
-            {!! view_render_event('bagisto.shop.checkout.onepage.summary.item_name.after') !!}
-
-            <p class="mt-2.5 flex flex-col text-lg font-medium max-md:mt-1 max-md:text-base max-md:font-normal max-sm:text-sm">
-                <template v-if="displayTax.prices == 'including_tax'">
-                    @lang('shop::app.checkout.onepage.summary.price_and_qty', ['price' => '@{{ item.formatted_price_incl_tax }}', 'qty' => '@{{ item.quantity }}'])
-                </template>
-
-                <template v-else-if="displayTax.prices == 'both'">
-                    @lang('shop::app.checkout.onepage.summary.price_and_qty', ['price' => '@{{ item.formatted_price_incl_tax }}', 'qty' => '@{{ item.quantity }}'])
-
-                    <span class="text-xs font-normal">
-                        @lang('shop::app.checkout.onepage.summary.excl-tax')
-
-                        <span class="font-medium">@{{ item.formatted_total }}</span>
-                    </span>
-                </template>
-
-                <template v-else>
-                    @lang('shop::app.checkout.onepage.summary.price_and_qty', ['price' => '@{{ item.formatted_price }}', 'qty' => '@{{ item.quantity }}'])
-                </template>
-            </p>
-        </div>
+        <a
+            href="{{ route('shop.checkout.cart.index') }}"
+            class="flex items-center gap-1 text-sm font-semibold text-toyBlue transition-all hover:underline hover:opacity-80"
+        >
+            @lang('shop::app.checkout.cart.mini-cart.view-cart')
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+            </svg>
+        </a>
     </div>
-</div>
 
-<!-- Cart Totals -->
-<div class="mb-8 mt-6 grid gap-4 max-md:mb-0 max-sm:mt-4 max-sm:gap-2.5">
+    <!-- Cart Totals -->
+    <div class="grid gap-4 max-sm:gap-2.5">
     <!-- Sub Total -->
     {!! view_render_event('bagisto.shop.checkout.onepage.summary.sub_total.before') !!}
 
@@ -255,20 +210,16 @@
     <!-- Cart Grand Total -->
     {!! view_render_event('bagisto.shop.checkout.onepage.summary.grand_total.before') !!}
 
-    <div class="flex justify-between text-right">
-        <p class="text-lg font-semibold max-sm:text-sm">
+    <div class="flex justify-between border-t border-zinc-100 pt-3 text-right">
+        <p class="text-lg font-semibold text-navyBlue max-sm:text-sm">
             @lang('shop::app.checkout.onepage.summary.grand-total')
         </p>
 
-        <p class="text-lg font-semibold max-sm:text-sm">
+        <p class="text-lg font-semibold text-navyBlue max-sm:text-sm">
             @{{ cart.formatted_grand_total }}
         </p>
     </div>
 
     {!! view_render_event('bagisto.shop.checkout.onepage.summary.grand_total.after') !!}
-
-    <!-- Free Gift Wrapping Notice (Desktop view only - on mobile it appears after the Place Order button) -->
-    <div class="mt-4 hidden md:block">
-        @include('shop::checkout.onepage.gift-wrapping')
     </div>
 </div>

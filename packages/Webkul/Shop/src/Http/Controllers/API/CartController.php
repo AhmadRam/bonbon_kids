@@ -61,6 +61,8 @@ class CartController extends APIController
                 throw new \Exception(trans('shop::app.checkout.cart.inactive-add'));
             }
 
+            $this->ensureUnderOneDinarThreshold($product);
+
             $response = [];
 
             if (request()->get('is_buy_now')) {
@@ -307,5 +309,87 @@ class CartController extends APIController
             ->get();
 
         return ProductResource::collection($products);
+    }
+
+    /**
+     * Prevent adding under-1-dinar products before cart reaches minimum qualifying subtotal.
+     */
+    protected function ensureUnderOneDinarThreshold($product): void
+    {
+        $hiddenSlug = config('store_features.under_one_dinar.slug', 'under-1-dinar');
+        $minThreshold = (float) config('store_features.under_one_dinar.min_cart_subtotal', 10.0);
+
+        $isUnderOneDinar = $product->categories->contains('slug', $hiddenSlug);
+
+        if (! $isUnderOneDinar || $minThreshold <= 0) {
+            return;
+        }
+
+        $cart = Cart::getCart();
+
+        if (! $cart || ! $cart->items->count()) {
+            throw new \Exception(trans('shop::app.checkout.cart.under-one-dinar-min-amount', [
+                'amount' => core()->formatPrice($minThreshold),
+            ]));
+        }
+
+        $qualifyingSubTotal = (float) $cart->items->sum(function ($item) use ($hiddenSlug) {
+            $itemCategories = $item->product?->categories ?? collect();
+
+            if ($itemCategories->contains('slug', $hiddenSlug)) {
+                return 0;
+            }
+
+            return (float) $item->total;
+        });
+
+        if ($qualifyingSubTotal < $minThreshold) {
+            throw new \Exception(trans('shop::app.checkout.cart.under-one-dinar-min-amount', [
+                'amount' => core()->formatPrice($minThreshold),
+            ]));
+        }
+    }
+
+    /**
+     * Store a custom mix-and-match bundle of products in cart.
+     */
+    public function storeBundle()
+    {
+        $this->validate(request(), [
+            'product_ids' => 'required|array|min:2|max:5',
+            'product_ids.*' => 'required|integer|exists:products,id',
+        ]);
+
+        try {
+            $cart = null;
+
+            foreach (request()->input('product_ids') as $productId) {
+                $product = $this->productRepository->with('parent')->findOrFail($productId);
+
+                if (! $product->status) {
+                    throw new \Exception(trans('shop::app.checkout.cart.inactive-add'));
+                }
+
+                $this->ensureUnderOneDinarThreshold($product);
+
+                $cart = Cart::addProduct($product, [
+                    'product_id' => $product->id,
+                    'quantity' => 1,
+                ]);
+            }
+
+            return new JsonResource([
+                'data' => $cart ? new CartResource($cart) : null,
+                'message' => trans('shop::app.products.view.build-bundle.added-to-cart'),
+            ]);
+        } catch (InsufficientProductInventoryException $exception) {
+            return response()->json([
+                'message' => $exception->getMessage(),
+            ], Response::HTTP_BAD_REQUEST);
+        } catch (\Exception $exception) {
+            return response()->json([
+                'message' => $exception->getMessage(),
+            ], Response::HTTP_BAD_REQUEST);
+        }
     }
 }

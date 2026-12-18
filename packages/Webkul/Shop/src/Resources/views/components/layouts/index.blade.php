@@ -145,6 +145,9 @@
             <!-- Add to Cart Modal Blade Component -->
             <x-shop::modal.add-to-cart />
 
+            <!-- Under 1 Dinar Cart Upsell Drawer -->
+            <x-shop::modal.under-one-dinar-upsell />
+
             <!-- Page Header Blade Component -->
             @if ($hasHeader)
                 <x-shop::layouts.header />

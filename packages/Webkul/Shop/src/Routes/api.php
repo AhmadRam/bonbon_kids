@@ -43,6 +43,8 @@ Route::group(['prefix' => 'api'], function () {
         Route::get('{id}/same-category', 'sameCategoryProducts')->name('shop.api.products.same-category.index');
 
         Route::get('cart-category', 'cartCategoryProducts')->name('shop.api.products.cart-category.index');
+
+        Route::get('under-one-dinar', 'underOneDinarProducts')->name('shop.api.products.under_one_dinar.index');
     });
 
     Route::controller(ReviewController::class)->prefix('product/{id}')->group(function () {
@@ -67,6 +69,8 @@ Route::group(['prefix' => 'api'], function () {
         Route::get('', 'index')->name('shop.api.checkout.cart.index');
 
         Route::post('', 'store')->name('shop.api.checkout.cart.store');
+
+        Route::post('bundle', 'storeBundle')->name('shop.api.checkout.cart.bundle.store');
 
         Route::put('', 'update')->name('shop.api.checkout.cart.update');
 

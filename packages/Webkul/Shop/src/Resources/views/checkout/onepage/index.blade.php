@@ -73,14 +73,96 @@
             </template>
 
             <template v-else>
-                <div class="grid grid-cols-[1fr_auto] gap-8 max-lg:grid-cols-[1fr] max-md:gap-5">
-                    <!-- Included Checkout Summary Blade File For Mobile view -->
-                    <div class="hidden max-md:block">
-                        @include('shop::checkout.onepage.summary')
+                <div class="mx-auto grid w-full max-w-[720px] grid-cols-1 gap-5 pb-28 max-md:gap-4">
+                    <!-- Top Collapsible Order Items Bar -->
+                    <div class="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm max-md:rounded-xl">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <button
+                                type="button"
+                                class="flex flex-1 items-center justify-between gap-3 text-start"
+                                @click="showOrderItems = ! showOrderItems"
+                            >
+                                <div class="flex items-center gap-2">
+                                    <span class="text-base font-semibold text-navyBlue max-md:text-sm">
+                                        @lang('shop::app.checkout.onepage.summary.cart-summary')
+                                        (@{{ cart.items_qty }})
+                                    </span>
+
+                                    <span
+                                        class="text-xl text-navyBlue"
+                                        :class="showOrderItems ? 'icon-arrow-up' : 'icon-arrow-down'"
+                                    ></span>
+                                </div>
+
+                                <span class="text-base font-bold text-navyBlue max-md:text-sm">
+                                    @{{ cart.formatted_grand_total }}
+                                </span>
+                            </button>
+
+                            <a
+                                href="{{ route('shop.checkout.cart.index') }}"
+                                class="flex items-center gap-1 text-xs font-semibold text-toyBlue transition-all hover:underline hover:opacity-80"
+                            >
+                                @lang('shop::app.checkout.cart.mini-cart.view-cart')
+                            </a>
+                        </div>
+
+                        <div
+                            v-show="showOrderItems"
+                            class="mt-4 grid gap-3 border-t border-zinc-100 pt-4"
+                        >
+                            <div
+                                class="flex items-center gap-x-3"
+                                v-for="item in cart.items"
+                                :key="item.id"
+                            >
+                                {!! view_render_event('bagisto.shop.checkout.onepage.summary.item_image.before') !!}
+
+                                <img
+                                    class="h-16 w-16 rounded-lg object-cover"
+                                    :src="item.base_image.small_image_url"
+                                    :alt="item.name"
+                                    width="64"
+                                    height="64"
+                                />
+
+                                {!! view_render_event('bagisto.shop.checkout.onepage.summary.item_image.after') !!}
+
+                                <div class="min-w-0 flex-1">
+                                    {!! view_render_event('bagisto.shop.checkout.onepage.summary.item_name.before') !!}
+
+                                    <p class="truncate text-sm font-medium text-navyBlue">
+                                        @{{ item.name }}
+                                    </p>
+
+                                    {!! view_render_event('bagisto.shop.checkout.onepage.summary.item_name.after') !!}
+
+                                    <p class="mt-1 flex flex-col text-sm text-zinc-600">
+                                        <template v-if="displayTax.prices == 'including_tax'">
+                                            @lang('shop::app.checkout.onepage.summary.price_and_qty', ['price' => '@{{ item.formatted_price_incl_tax }}', 'qty' => '@{{ item.quantity }}'])
+                                        </template>
+
+                                        <template v-else-if="displayTax.prices == 'both'">
+                                            @lang('shop::app.checkout.onepage.summary.price_and_qty', ['price' => '@{{ item.formatted_price_incl_tax }}', 'qty' => '@{{ item.quantity }}'])
+
+                                            <span class="text-xs font-normal">
+                                                @lang('shop::app.checkout.onepage.summary.excl-tax')
+
+                                                <span class="font-medium">@{{ item.formatted_total }}</span>
+                                            </span>
+                                        </template>
+
+                                        <template v-else>
+                                            @lang('shop::app.checkout.onepage.summary.price_and_qty', ['price' => '@{{ item.formatted_price }}', 'qty' => '@{{ item.quantity }}'])
+                                        </template>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <div
-                        class="overflow-y-auto max-md:grid max-md:gap-4"
+                        class="grid gap-5 max-md:gap-4"
                         id="steps-container"
                     >
                         <!-- Included Addresses Blade File -->
@@ -90,16 +172,15 @@
                         @include('shop::checkout.onepage.payment')
                     </div>
 
-                    <!-- Included Checkout Summary Blade File For Desktop view -->
-                    <div class="sticky top-8 block h-max w-[442px] max-w-full max-lg:w-auto max-lg:max-w-[442px] ltr:pl-8 max-lg:ltr:pl-0 rtl:pr-8 max-lg:rtl:pr-0">
-                        <div class="block max-md:hidden">
-                            @include('shop::checkout.onepage.summary')
-                        </div>
+                    <!-- Order Totals & Coupon Card -->
+                    @include('shop::checkout.onepage.summary')
 
-                        <div
-                            class="flex justify-end"
-                            v-if="canPlaceOrder"
-                        >
+                    <!-- Fixed Bottom Confirm Button Bar (Web + Mobile) -->
+                    <div
+                        class="fixed bottom-0 left-0 right-0 z-30 border-t border-zinc-200 bg-white/95 px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur"
+                        v-if="canPlaceOrder"
+                    >
+                        <div class="mx-auto flex w-full max-w-[720px] items-center justify-center">
                             <template v-if="cart.payment_method == 'paypal_smart_button'">
                                 {!! view_render_event('bagisto.shop.checkout.onepage.summary.paypal_smart_button.before') !!}
 
@@ -112,18 +193,13 @@
                             <template v-else>
                                 <x-shop::button
                                     type="button"
-                                    class="primary-button w-max rounded-2xl bg-navyBlue px-11 py-3 max-md:mb-4 max-md:w-full max-md:max-w-full max-md:rounded-lg max-sm:py-1.5"
+                                    class="primary-button w-full max-w-full rounded-xl bg-navyBlue px-8 py-3.5 text-base font-semibold"
                                     :title="trans('shop::app.checkout.onepage.summary.place-order')"
                                     ::disabled="isPlacingOrder"
                                     ::loading="isPlacingOrder"
                                     @click="placeOrder"
                                 />
                             </template>
-                        </div>
-
-                        <!-- Free Gift Wrapping Notice for Mobile view (Placed AFTER Place Order button) -->
-                        <div class="block md:hidden">
-                            @include('shop::checkout.onepage.gift-wrapping')
                         </div>
                     </div>
                 </div>
@@ -161,6 +237,8 @@
                         canPlaceOrder: true,
 
                         hasSentBeginCheckout: false,
+
+                        showOrderItems: false,
                     }
                 },
 

@@ -37,10 +37,15 @@
                     <ul class="grid grid-cols-1 gap-3">
                         @php
                             $rootCategory = app('Webkul\Category\Repositories\CategoryRepository')->findOneByField('parent_id', null);
-                            $groups = $rootCategory ? app('Webkul\Category\Repositories\CategoryRepository')->findWhere(['parent_id' => $rootCategory->id, 'status' => 1]) : collect([]);
+                            $hiddenSlug = config('store_features.under_one_dinar.slug', 'under-1-dinar');
+                            $groups = $rootCategory
+                                ? app('Webkul\Category\Repositories\CategoryRepository')
+                                    ->findWhere(['parent_id' => $rootCategory->id, 'status' => 1])
+                                    ->reject(fn ($group) => $group->slug === $hiddenSlug)
+                                : collect([]);
 
                             $desiredOrder = [
-                                'toddlers-toys', 'boys-toys', 'girls-toys', 'educational-toys', 'smart-toys', 'outdoor-toys', 'under-1-dinar', 'offers'
+                                'toddlers-toys', 'boys-toys', 'girls-toys', 'educational-toys', 'smart-toys', 'outdoor-toys', 'offers'
                             ];
                             $groups = $groups->sortBy(function($group) use ($desiredOrder) {
                                 $pos = array_search($group->slug, $desiredOrder);

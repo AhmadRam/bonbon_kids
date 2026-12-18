@@ -653,6 +653,10 @@
                                     {!! view_render_event('bagisto.shop.products.view.buy_now.after', ['product' => $product]) !!}
                                 @endif
 
+                                @if (config('store_features.build_bundle.enabled', true) && $isProductInStock && $product->type === 'simple')
+                                    <x-shop::products.build-bundle :product="$product" />
+                                @endif
+
                                 <!-- Order via WhatsApp Button -->
                                 <a
                                     href="{{ $isProductInStock 
