@@ -3,9 +3,9 @@
 namespace App\Mcp\Tools\CMS;
 
 use App\Mcp\Tools\BaseAdminTool;
-use Spatie\ResponseCache\Facades\ResponseCache;
 use Webkul\CMS\Contracts\Page;
 use Webkul\CMS\Repositories\PageRepository;
+use Webkul\FPC\Listeners\Page as FpcPageListener;
 
 abstract class BaseLandingPageTool extends BaseAdminTool
 {
@@ -46,13 +46,7 @@ abstract class BaseLandingPageTool extends BaseAdminTool
      */
     protected function forgetPageCache(iterable $urlKeys): void
     {
-        collect($urlKeys)
-            ->filter()
-            ->unique()
-            ->each(function (string $slug): void {
-                ResponseCache::forget('/lp/'.$slug);
-                ResponseCache::forget('/page/'.$slug);
-            });
+        app(FpcPageListener::class)->forgetSlugs($urlKeys);
     }
 
     /**

@@ -58,12 +58,69 @@ class Page
             );
         }
 
-        $urlKeys
+        $this->forgetSlugs($urlKeys);
+    }
+
+    /**
+     * Forget response cache entries for the given CMS/landing slugs across all channels, locales, and currencies.
+     *
+     * @param  iterable<int, string|null>  $urlKeys
+     */
+    public function forgetSlugs(iterable $urlKeys): void
+    {
+        $slugs = collect($urlKeys)
+            ->map(fn ($slug) => trim((string) $slug, '/'))
             ->filter()
             ->unique()
-            ->each(function (string $urlKey) {
-                ResponseCache::forget('/page/'.$urlKey);
-                ResponseCache::forget('/lp/'.$urlKey);
-            });
+            ->values();
+
+        if ($slugs->isEmpty()) {
+            return;
+        }
+
+        $rawAppUrl = rtrim((string) config('app.url'), '/');
+        $scheme = ($rawAppUrl !== '' ? parse_url($rawAppUrl, PHP_URL_SCHEME) : null) ?: 'https';
+        $channels = core()->getAllChannels() ?? [];
+
+        foreach ($channels as $channel) {
+            $baseUrls = [''];
+
+            if ($rawAppUrl !== '') {
+                $baseUrls[] = $rawAppUrl;
+            }
+
+            if (! empty($channel->hostname)) {
+                $hostname = rtrim(trim((string) $channel->hostname), '/');
+
+                if ($hostname !== '') {
+                    if (! preg_match('#^https?://#i', $hostname)) {
+                        $hostname = $scheme.'://'.$hostname;
+                    }
+
+                    $baseUrls[] = $hostname;
+                }
+            }
+
+            $baseUrls = array_values(array_unique($baseUrls));
+            $urls = [];
+
+            foreach ($baseUrls as $base) {
+                foreach ($slugs as $slug) {
+                    $urls[] = ($base !== '' ? $base : '').'/page/'.$slug;
+                    $urls[] = ($base !== '' ? $base : '').'/lp/'.$slug;
+                }
+            }
+
+            foreach ($channel->locales ?? [] as $locale) {
+                foreach ($channel->currencies ?? [] as $currency) {
+                    $suffix = $channel->code.'-'.$locale->code.'-'.$currency->code.'-';
+
+                    ResponseCache::selectCachedItems()
+                        ->forUrls($urls)
+                        ->usingSuffix($suffix)
+                        ->forget();
+                }
+            }
+        }
     }
 }
