@@ -78,7 +78,6 @@
             {!! $page->html_content !!}
         </div>
     @endif
-</x-shop::layouts>
 
 @if ($isLanding)
     @push('scripts')
@@ -276,3 +275,4 @@
         {!! implode("\n", $extractedScripts) !!}
     @endPush
 @endif
+</x-shop::layouts>
