@@ -22,7 +22,7 @@ class Page
      */
     public function afterUpdate($page)
     {
-        ResponseCache::forget('/page/'.$page->url_key);
+        $this->forgetPageUrls($page);
     }
 
     /**
@@ -35,6 +35,35 @@ class Page
     {
         $page = $this->pageRepository->find($pageId);
 
-        ResponseCache::forget('/page/'.$page->url_key);
+        $this->forgetPageUrls($page);
+    }
+
+    /**
+     * Forget cached URLs for all translations of a CMS/landing page.
+     *
+     * @param  \Webkul\CMS\Contracts\Page|null  $page
+     * @return void
+     */
+    protected function forgetPageUrls($page): void
+    {
+        if (! $page) {
+            return;
+        }
+
+        $urlKeys = collect([$page->url_key]);
+
+        if (method_exists($page, 'translations')) {
+            $urlKeys = $urlKeys->merge(
+                $page->translations()->pluck('url_key')
+            );
+        }
+
+        $urlKeys
+            ->filter()
+            ->unique()
+            ->each(function (string $urlKey) {
+                ResponseCache::forget('/page/'.$urlKey);
+                ResponseCache::forget('/lp/'.$urlKey);
+            });
     }
 }

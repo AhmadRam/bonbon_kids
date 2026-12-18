@@ -17,6 +17,10 @@ Route::get('page/{slug}', [PageController::class, 'view'])
     ->name('shop.cms.page')
     ->middleware('cache.response');
 
+Route::get('lp/{slug}', [PageController::class, 'view'])
+    ->name('shop.cms.landing')
+    ->middleware('cache.response');
+
 /**
  * Feeds
  */
