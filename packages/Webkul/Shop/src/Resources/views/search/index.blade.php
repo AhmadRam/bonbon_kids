@@ -282,7 +282,7 @@
 
                         loader: false,
 
-                        randomSeed: Math.floor(Math.random() * 1000000) + 1,
+                        randomSeed: Math.floor(Date.now() / 3600000),
                     }
                 },
 
@@ -349,7 +349,7 @@
 
                         this.isLoading = true;
                         
-                        this.randomSeed = Math.floor(Math.random() * 1000000) + 1;
+                        this.randomSeed = Math.floor(Date.now() / 3600000);
 
                         this.$axios.get(("{{ route('shop.api.products.index') }}"), {
                             params: Object.assign({}, this.queryParams, { rand: this.randomSeed })

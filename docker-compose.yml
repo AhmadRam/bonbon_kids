@@ -17,6 +17,7 @@ services:
         volumes:
             - '.:/var/www/html'
             - './docker/php/custom.ini:/usr/local/etc/php/conf.d/custom.ini:ro'
+            - './docker/php/zz-pool.conf:/usr/local/etc/php-fpm.d/zz-pool.conf:ro'
         networks:
             - bonbon_network
         depends_on:

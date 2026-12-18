@@ -1,8 +1,40 @@
 @props(['options'])
 
+@php
+    $firstSlideImage = $options['images'][0]['image'] ?? null;
+    $firstSlideAlt = $options['images'][0]['title'] ?? 'Carousel Image 1';
+    $firstSlideUrl = $firstSlideImage
+        ? (preg_match('/^https?:\/\//i', $firstSlideImage) ? $firstSlideImage : url($firstSlideImage))
+        : null;
+@endphp
+
+@if ($firstSlideUrl)
+    @pushOnce('meta')
+        <link
+            rel="preload"
+            as="image"
+            href="{{ $firstSlideUrl }}"
+            fetchpriority="high"
+        />
+    @endPushOnce
+@endif
+
 <v-carousel :images="{{ json_encode($options['images'] ?? []) }}">
     <div class="overflow-hidden">
-        <div class="shimmer aspect-[2.743/1] max-md:aspect-[1.8/1] max-sm:aspect-[1.6/1] max-h-screen w-screen"></div>
+        @if ($firstSlideUrl)
+            <img
+                src="{{ $firstSlideUrl }}"
+                alt="{{ $firstSlideAlt }}"
+                width="1920"
+                height="700"
+                loading="eager"
+                decoding="async"
+                fetchpriority="high"
+                class="aspect-[2.743/1] max-md:aspect-[1.8/1] max-sm:aspect-[1.6/1] object-cover max-h-screen w-screen max-w-full select-none"
+            />
+        @else
+            <div class="shimmer aspect-[2.743/1] max-md:aspect-[1.8/1] max-sm:aspect-[1.6/1] max-h-screen w-screen"></div>
+        @endif
     </div>
 </v-carousel>
 

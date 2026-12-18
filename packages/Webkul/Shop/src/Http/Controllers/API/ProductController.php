@@ -2,7 +2,9 @@
 
 namespace Webkul\Shop\Http\Controllers\API;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Webkul\Category\Repositories\CategoryRepository;
 use Webkul\Checkout\Facades\Cart;
@@ -25,7 +27,7 @@ class ProductController extends APIController
     /**
      * Product listings.
      */
-    public function index(): JsonResource
+    public function index(): JsonResource|JsonResponse
     {
         $searchEngine = 'database';
 
@@ -38,6 +40,31 @@ class ProductController extends APIController
         $query = $searchData['effective_query'] ?? $searchData['original_query'];
 
         $params = request()->query();
+
+        $canUseGuestCache = empty($query)
+            && ! auth()->guard('customer')->check()
+            && ! request()->boolean('no_cache');
+
+        $cacheKey = null;
+
+        if ($canUseGuestCache) {
+            $sortedParams = $params;
+            ksort($sortedParams);
+
+            $cacheKey = sprintf(
+                'shop_api_products:%d:%s:%s:%s',
+                core()->getCurrentChannel()->id,
+                app()->getLocale(),
+                core()->getCurrentCurrencyCode(),
+                md5(json_encode($sortedParams))
+            );
+
+            $cachedPayload = Cache::get($cacheKey);
+
+            if (is_array($cachedPayload)) {
+                return response()->json($cachedPayload)->header('X-Product-Cache', 'HIT');
+            }
+        }
 
         if (isset($params['rand']) && ! isset($params['sort'])) {
             $params['sort'] = 'rand';
@@ -118,7 +145,16 @@ class ProductController extends APIController
             }
         }
 
-        return ProductResource::collection($products);
+        $resource = ProductResource::collection($products);
+
+        if ($cacheKey !== null) {
+            $payload = $resource->response()->getData(true);
+            Cache::put($cacheKey, $payload, now()->addSeconds(120));
+
+            return response()->json($payload)->header('X-Product-Cache', 'MISS');
+        }
+
+        return $resource;
     }
 
     /**

@@ -51,6 +51,16 @@ class ImageCacheController extends Controller
             abort(404, 'Image not found.');
         }
 
+        $cachedPath = $this->getDiskCachePath($template, $filename);
+
+        if ($cachedPath && is_file($cachedPath) && filemtime($cachedPath) >= filemtime($path)) {
+            $content = @file_get_contents($cachedPath);
+
+            if ($content !== false && $content !== '') {
+                return $this->buildResponse($content);
+            }
+        }
+
         try {
             $image = image_manager()->read($path);
 
@@ -68,9 +78,59 @@ class ImageCacheController extends Controller
 
             $content = (string) $image->encodeByMediaType();
 
+            if ($cachedPath) {
+                $this->writeDiskCache($cachedPath, $content);
+            }
+
             return $this->buildResponse($content);
         } catch (Exception) {
             abort(404, 'Unable to process image.');
+        }
+    }
+
+    /**
+     * Get the static disk cache path for a processed image.
+     */
+    protected function getDiskCachePath(string $template, string $filename): ?string
+    {
+        if (! preg_match('/^[a-z0-9_-]+$/i', $template)) {
+            return null;
+        }
+
+        $filename = $this->sanitizeFilename($filename);
+
+        if ($filename === '' || str_contains($filename, '..')) {
+            return null;
+        }
+
+        $cacheRoot = storage_path('app/public/cache');
+
+        return $cacheRoot.'/'.strtolower($template).'/'.$filename;
+    }
+
+    /**
+     * Atomically write a processed image to the static disk cache so Nginx can serve it directly.
+     */
+    protected function writeDiskCache(string $cachedPath, string $content): void
+    {
+        $directory = dirname($cachedPath);
+
+        if (! is_dir($directory) && ! @mkdir($directory, 0755, true) && ! is_dir($directory)) {
+            return;
+        }
+
+        $tempPath = $cachedPath.'.'.uniqid('tmp_', true);
+
+        if (@file_put_contents($tempPath, $content, LOCK_EX) === false) {
+            @unlink($tempPath);
+
+            return;
+        }
+
+        @chmod($tempPath, 0644);
+
+        if (! @rename($tempPath, $cachedPath)) {
+            @unlink($tempPath);
         }
     }
 
@@ -269,7 +329,7 @@ class ImageCacheController extends Controller
 
         return new Response($responseContent, $statusCode, [
             'Content-Type' => $mime,
-            'Cache-Control' => 'max-age='.$maxAge.', public',
+            'Cache-Control' => 'public, max-age='.$maxAge.', immutable',
             'Content-Length' => strlen($content),
             'Etag' => $eTag,
         ]);

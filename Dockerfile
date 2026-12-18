@@ -29,6 +29,7 @@ RUN apt-get update && apt-get install -y \
 
 # Custom PHP configuration
 COPY docker/php/custom.ini /usr/local/etc/php/conf.d/custom.ini
+COPY docker/php/zz-pool.conf /usr/local/etc/php-fpm.d/zz-pool.conf
 
 # OPcache configuration
 RUN { \
