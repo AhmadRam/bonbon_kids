@@ -23,7 +23,7 @@
             <a
                 href="{{ route('shop.home.index') }}"
                 class="flex min-h-[30px] items-center"
-                aria-label="@lang('shop::checkout.onepage.index.bagisto')"
+                aria-label="{{ config('app.name') }}"
             >
                 <img
                     src="{{ core()->getCurrentChannel()->logo_url ?? bagisto_asset('images/logo.svg') }}"

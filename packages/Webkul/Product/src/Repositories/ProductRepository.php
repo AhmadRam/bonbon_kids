@@ -451,8 +451,14 @@ class ProductRepository extends Repository
             }
 
             /**
-             * Sort collection.
+             * Sort collection: push out-of-stock products to the bottom on storefront listings.
              */
+            if (! empty($params['channel_id'])) {
+                $qb->orderByRaw(
+                    'CASE WHEN EXISTS (SELECT 1 FROM '.$prefix.'product_inventories as pi WHERE pi.product_id = '.$prefix.'variants.id AND pi.qty > 0) THEN 0 ELSE 1 END ASC'
+                );
+            }
+
             $sortOptions = $this->getSortOptions($params);
 
             if ($sortOptions['sort'] != 'rand') {

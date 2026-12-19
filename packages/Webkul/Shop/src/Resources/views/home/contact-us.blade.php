@@ -16,6 +16,54 @@
                 @lang('shop::app.home.contact.about')
             </p>
 
+            <!-- Store Contact Details -->
+            <div class="mt-8 grid grid-cols-2 gap-4 rounded-2xl border border-zinc-200 bg-zinc-50/80 p-5 text-sm max-sm:grid-cols-1 max-sm:p-4">
+                <div class="flex flex-col gap-1">
+                    <span class="text-xs font-semibold text-zinc-500">
+                        {{ core()->getCurrentLocale()->code === 'ar' ? 'واتساب وخدمة العملاء' : 'WhatsApp & Customer Care' }}
+                    </span>
+                    <a
+                        href="https://wa.me/+96592214430"
+                        target="_blank"
+                        class="font-bold text-navyBlue hover:text-toyBlue"
+                        dir="ltr"
+                    >
+                        +965 9221 4430
+                    </a>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <span class="text-xs font-semibold text-zinc-500">
+                        {{ core()->getCurrentLocale()->code === 'ar' ? 'البريد الإلكتروني' : 'Email' }}
+                    </span>
+                    <a
+                        href="mailto:bonbon.MiddleEast@hotmail.com"
+                        class="font-semibold text-navyBlue hover:text-toyBlue"
+                        dir="ltr"
+                    >
+                        bonbon.MiddleEast@hotmail.com
+                    </a>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <span class="text-xs font-semibold text-zinc-500">
+                        {{ core()->getCurrentLocale()->code === 'ar' ? 'ساعات العمل' : 'Working Hours' }}
+                    </span>
+                    <span class="font-medium text-zinc-700">
+                        {{ core()->getCurrentLocale()->code === 'ar' ? 'يومياً: 9:00 صباحاً - 10:00 مساءً' : 'Daily: 9:00 AM - 10:00 PM' }}
+                    </span>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <span class="text-xs font-semibold text-zinc-500">
+                        {{ core()->getCurrentLocale()->code === 'ar' ? 'نطاق التوصيل والترخيص' : 'Delivery & License' }}
+                    </span>
+                    <span class="font-medium text-zinc-700">
+                        {{ core()->getCurrentLocale()->code === 'ar' ? 'جميع مناطق الكويت — ترخيص: 2021/13717' : 'All Kuwait Areas — License: 2021/13717' }}
+                    </span>
+                </div>
+            </div>
+
             <div
                 id="contact-us-form"
                 class="mt-14 rounded max-sm:mt-8"

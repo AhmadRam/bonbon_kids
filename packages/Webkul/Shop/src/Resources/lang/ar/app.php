@@ -9,7 +9,7 @@ return [
         'forgot-password' => [
             'already-sent' => 'تم بالفعل إعادة تعيين كلمة المرور للبريد المرسل.',
             'back' => 'العودة إلى تسجيل الدخول؟',
-            'bagisto' => 'باغيستو',
+            'bagisto' => 'بون بون',
             'email' => 'البريد الإلكتروني',
             'email-not-exist' => 'لا يمكننا العثور على مستخدم بهذا البريد الإلكتروني',
             'footer' => '© حقوق الطبع والنشر 2010 - :current_year، Webkul Software (مسجلة في الهند). جميع الحقوق محفوظة.',
@@ -23,7 +23,7 @@ return [
 
         'reset-password' => [
             'back-link-title' => 'العودة إلى تسجيل الدخول',
-            'bagisto' => 'باغيستو',
+            'bagisto' => 'بون بون',
             'confirm-password' => 'تأكيد كلمة المرور',
             'email' => 'البريد الإلكتروني المسجل',
             'footer' => '© حقوق الطبع والنشر 2010 - :current_year، Webkul Software (مسجلة في الهند). جميع الحقوق محفوظة.',
@@ -33,7 +33,7 @@ return [
         ],
 
         'login-form' => [
-            'bagisto' => 'باغيستو',
+            'bagisto' => 'بون بون',
             'button-title' => 'تسجيل الدخول',
             'create-your-account' => 'إنشاء حسابك',
             'email' => 'البريد الإلكتروني',
@@ -52,7 +52,7 @@ return [
 
         'signup-form' => [
             'account-exists' => 'هل لديك حساب بالفعل؟',
-            'bagisto' => 'باغيستو',
+            'bagisto' => 'بون بون',
             'button-title' => 'التسجيل',
             'click-here' => 'انقر هنا',
             'confirm-pass' => 'تأكيد كلمة المرور',
@@ -558,7 +558,7 @@ return [
                     'bottom' => [
                         'all' => 'الكل',
                         'back-button' => 'العودة إلى القائمة الرئيسية',
-                        'bagisto' => 'باجيستو',
+                        'bagisto' => 'بون بون',
                         'categories' => 'الفئات',
                         'compare' => 'مقارنة',
                         'dropdown-text' => 'إدارة السلة، الطلبات وقائمة الرغبات',
@@ -580,7 +580,7 @@ return [
                 'mobile' => [
                     'account' => 'الحساب',
                     'back-button' => 'العودة إلى القائمة الرئيسية',
-                    'bagisto' => 'باجيستو',
+                    'bagisto' => 'بون بون',
                     'compare' => 'مقارنة',
                     'currencies' => 'العملات',
                     'dropdown-text' => 'إدارة السلة، الطلبات وقائمة الرغبات',
@@ -1052,7 +1052,7 @@ return [
             'suspended-account-message' => 'تم تعليق حسابك.',
 
             'index' => [
-                'bagisto' => 'باغيستو',
+                'bagisto' => 'بون بون',
                 'cart' => 'عربة التسوق',
                 'continue-shopping' => 'متابعة التسوق',
                 'empty-product' => 'ليس لديك منتج في سلة التسوق الخاصة بك.',
