@@ -451,15 +451,18 @@ class ProductRepository extends Repository
             }
 
             /**
-             * Sort collection: push out-of-stock products to the bottom on storefront listings.
+             * Filter out-of-stock products from storefront listings.
              */
-            if (! empty($params['channel_id'])) {
+            if (! empty($params['channel_id']) && ! empty($params['visible_individually'])) {
                 $channelId = (int) $params['channel_id'];
 
-                $qb->orderByRaw(
-                    'CASE WHEN EXISTS (SELECT 1 FROM '.$prefix.'product_inventory_indices as pii WHERE pii.product_id = '.$prefix.'variants.id AND pii.channel_id = ? AND pii.qty > 0) THEN 0 ELSE 1 END ASC',
-                    [$channelId]
-                );
+                $qb->whereExists(function ($sub) use ($channelId) {
+                    $sub->select(DB::raw(1))
+                        ->from('product_inventory_indices as pii')
+                        ->whereColumn('pii.product_id', 'variants.id')
+                        ->where('pii.channel_id', $channelId)
+                        ->where('pii.qty', '>', 0);
+                });
             }
 
             $sortOptions = $this->getSortOptions($params);

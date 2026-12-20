@@ -106,7 +106,10 @@ class ProductController extends APIController
             }
         }
 
-        if (request()->boolean('exclude_under_one_dinar')) {
+        $shouldExcludeUnderOne = request()->boolean('exclude_under_one_dinar')
+            || (config('store_features.under_one_dinar.hide_from_storefront', false) && empty(request('category_id')));
+
+        if ($shouldExcludeUnderOne) {
             $underOneSlug = config('store_features.under_one_dinar.slug', 'under-1-dinar');
             $underOneProductIds = DB::table('product_categories')
                 ->join('category_translations', 'product_categories.category_id', '=', 'category_translations.category_id')

@@ -308,23 +308,15 @@
                     </x-shop::tabs.item>
                 @endif
 
-                @php
-                    $hasReviewsOrCanReview = $reviewHelper->getTotalFeedback($product) > 0
-                        || auth()->guard('customer')->check()
-                        || (bool) core()->getConfigData('catalog.products.review.guest_review');
-                @endphp
-
-                @if ($hasReviewsOrCanReview)
-                    <!-- Reviews Tab -->
-                    <x-shop::tabs.item
-                        id="review-tab"
-                        class="container mt-[60px] !p-0"
-                        :title="trans('shop::app.products.view.review')"
-                        :is-selected="false"
-                    >
-                        @include('shop::products.view.reviews')
-                    </x-shop::tabs.item>
-                @endif
+                <!-- Reviews Tab -->
+                <x-shop::tabs.item
+                    id="review-tab"
+                    class="container mt-[60px] !p-0"
+                    :title="trans('shop::app.products.view.review')"
+                    :is-selected="false"
+                >
+                    @include('shop::products.view.reviews')
+                </x-shop::tabs.item>
             </x-shop::tabs>
         </div>
     </div>
@@ -411,26 +403,24 @@
             </x-shop::accordion>
         @endif
 
-        @if ($hasReviewsOrCanReview)
-            <!-- Reviews Accordion -->
-            <x-shop::accordion
-                class="max-md:border-none"
-                :is-active="false"
+        <!-- Reviews Accordion -->
+        <x-shop::accordion
+            class="max-md:border-none"
+            :is-active="false"
+        >
+            <x-slot:header
+                class="bg-gray-100 max-md:!py-3 max-sm:!py-2"
+                id="review-accordian-button"
             >
-                <x-slot:header
-                    class="bg-gray-100 max-md:!py-3 max-sm:!py-2"
-                    id="review-accordian-button"
-                >
-                    <p class="text-base font-medium">
-                        @lang('shop::app.products.view.review')
-                    </p>
-                </x-slot>
+                <p class="text-base font-medium">
+                    @lang('shop::app.products.view.review')
+                </p>
+            </x-slot>
 
-                <x-slot:content>
-                    @include('shop::products.view.reviews')
-                </x-slot>
-            </x-shop::accordion>
-        @endif
+            <x-slot:content>
+                @include('shop::products.view.reviews')
+            </x-slot>
+        </x-shop::accordion>
     </div>
 
     <v-product-associations />
@@ -684,6 +674,30 @@
                                         ? (app()->getLocale() == 'ar' ? 'الطلب عن طريق واتساب' : 'Order via WhatsApp') 
                                         : (app()->getLocale() == 'ar' ? 'الاستفسار عن التوفر عبر واتساب' : 'Inquire Availability via WhatsApp') }}
                                 </a>
+
+                                <!-- Delivery & Payment Info Box -->
+                                <div class="mt-4 grid max-w-[470px] gap-2 rounded-xl border border-zinc-200 bg-zinc-50/80 p-3.5 text-xs text-zinc-700">
+                                    <div class="flex items-start gap-2">
+                                        <span>🚚</span>
+                                        <span>
+                                            @if (app()->getLocale() == 'ar')
+                                                التوصيل داخل الكويت خلال <strong>1-3 أيام عمل</strong> — <strong>1.000 د.ك</strong> (مجاني للطلبات فوق <strong>10.000 د.ك</strong>)
+                                            @else
+                                                Delivery in Kuwait within <strong>1-3 business days</strong> — <strong>1.000 KWD</strong> (Free over <strong>10.000 KWD</strong>)
+                                            @endif
+                                        </span>
+                                    </div>
+                                    <div class="flex items-start gap-2">
+                                        <span>💳</span>
+                                        <span>
+                                            @if (app()->getLocale() == 'ar')
+                                                طرق الدفع المتاحة: <strong>كي نت (KNET)</strong> أو <strong>الدفع عند الاستلام</strong>
+                                            @else
+                                                Payment methods: <strong>KNET</strong> or <strong>Cash on Delivery</strong>
+                                            @endif
+                                        </span>
+                                    </div>
+                                </div>
 
                                 {!! view_render_event('bagisto.shop.products.view.additional_actions.before', ['product' => $product]) !!}
 

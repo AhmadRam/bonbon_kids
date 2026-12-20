@@ -488,7 +488,7 @@
                 </div>
             </div>
 
-            <!-- Bagisto Drawer Integration -->
+            <!-- Store Drawer Integration -->
             <x-shop::drawer
                 position="left"
                 width="400px"

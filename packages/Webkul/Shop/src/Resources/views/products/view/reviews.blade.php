@@ -536,6 +536,8 @@
             },
 
             mounted() {
+                this.get();
+
                 this.observer = new IntersectionObserver((entries) => {
                     entries.forEach(entry => {
                         if (entry.isIntersecting) {
@@ -582,6 +584,7 @@
                             }
                         })
                         .catch(error => {
+                            this.isLoading = false;
                             this.isFetching = false;
                         });
                 },

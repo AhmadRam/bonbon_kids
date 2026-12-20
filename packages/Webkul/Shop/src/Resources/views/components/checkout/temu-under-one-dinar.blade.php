@@ -8,11 +8,11 @@
         type="text/x-template"
         id="v-temu-checkout-offer-template"
     >
-        <div v-if="cart">
+        <div v-if="cart" class="min-w-0 max-w-full overflow-hidden">
             <!-- Progress Bar Card (Below Threshold) -->
             <div
                 v-if="! isUnlocked"
-                class="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 shadow-sm max-md:rounded-xl"
+                class="min-w-0 max-w-full overflow-hidden rounded-2xl border border-amber-200 bg-amber-50/70 p-4 shadow-sm max-md:rounded-xl"
             >
                 <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
@@ -38,7 +38,7 @@
             <!-- Celebratory Winner Card (Unlocked >= Threshold) -->
             <div
                 v-else-if="products.length"
-                class="rounded-2xl border-2 border-emerald-400 bg-emerald-50/50 p-4 shadow-sm max-md:rounded-xl"
+                class="min-w-0 max-w-full overflow-hidden rounded-2xl border-2 border-emerald-400 bg-emerald-50/50 p-4 shadow-sm max-md:rounded-xl"
             >
                 <div class="flex items-start justify-between gap-3">
                     <div>

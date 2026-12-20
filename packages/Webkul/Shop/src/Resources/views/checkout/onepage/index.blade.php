@@ -1,3 +1,13 @@
+@push('styles')
+    <style>
+        html,
+        body {
+            overflow-x: clip;
+            max-width: 100%;
+        }
+    </style>
+@endpush
+
 <!-- SEO Meta Content -->
 @push('meta')
     <meta name="description" content="@lang('shop::app.checkout.onepage.index.checkout')"/>
@@ -18,7 +28,7 @@
     {!! view_render_event('bagisto.shop.checkout.onepage.header.before') !!}
 
     <!-- Page Header -->
-    <div class="border-b border-zinc-200 bg-white px-4">
+    <div class="overflow-x-hidden border-b border-zinc-200 bg-white px-4">
         <div class="mx-auto flex w-full max-w-[720px] items-center justify-between py-3.5">
             <a
                 href="{{ route('shop.home.index') }}"
@@ -42,7 +52,7 @@
     {!! view_render_event('bagisto.shop.checkout.onepage.header.after') !!}
 
     <!-- Page Content -->
-    <div class="mx-auto w-full max-w-[720px] px-4 pt-5 max-md:pt-4">
+    <div class="mx-auto w-full max-w-[720px] overflow-x-hidden px-4 pt-5 max-md:pt-4">
 
         {!! view_render_event('bagisto.shop.checkout.onepage.breadcrumbs.before') !!}
 
@@ -101,9 +111,9 @@
             </template>
 
             <template v-else>
-                <div class="mx-auto grid w-full max-w-[720px] grid-cols-1 gap-5 pb-28 max-md:gap-4">
+                <div class="mx-auto grid w-full min-w-0 max-w-[720px] grid-cols-1 gap-5 overflow-hidden pb-28 max-md:gap-4">
                     <!-- Top Collapsible Order Items Bar -->
-                    <div class="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm max-md:rounded-xl">
+                    <div class="min-w-0 max-w-full overflow-hidden rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm max-md:rounded-xl">
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <button
                                 type="button"
@@ -197,7 +207,7 @@
                     @endif
 
                     <div
-                        class="grid gap-5 max-md:gap-4"
+                        class="grid min-w-0 max-w-full gap-5 overflow-hidden max-md:gap-4"
                         id="steps-container"
                     >
                         <!-- Included Addresses Blade File -->
@@ -212,7 +222,7 @@
 
                     <!-- Fixed Bottom Confirm Button Bar (Web + Mobile) -->
                     <div
-                        class="fixed bottom-0 left-0 right-0 z-30 border-t border-zinc-200 bg-white/95 px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur"
+                        class="fixed inset-x-0 bottom-0 z-30 w-full max-w-full border-t border-zinc-200 bg-white/95 px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur"
                         v-if="canPlaceOrder"
                     >
                         <div class="mx-auto flex w-full max-w-[720px] items-center justify-center">

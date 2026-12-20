@@ -55,17 +55,15 @@
                                 <!-- Title and Subtitle -->
                                 <div class="text-center mt-2">
                                     <h3 class="text-xl font-bold text-gray-900 mb-1">تمت الإضافة بنجاح!</h3>
-                                    <p class="text-sm text-gray-500">أكمل طلبك ليصلك خلال ساعات</p>
+                                    <p class="text-sm text-gray-500">التوصيل خلال 1-3 أيام عمل داخل الكويت (مجاني فوق 10 د.ك)</p>
                                 </div>
 
                                 <!-- Payment Methods -->
                                 <div class="w-full text-center mt-4 mb-2">
                                     <p class="text-sm font-semibold text-toyBlue mb-3">طرق الدفع</p>
-                                    <div class="flex justify-center items-center gap-5">
-                                        <img src="{{ bagisto_asset('images/cash-on-delivery.png') }}" alt="Cash on Delivery" class="h-8 object-contain">
-                                        <img src="{{ bagisto_asset('images/apple-pay.png') }}" alt="Apple Pay" class="h-8 object-contain" style="transform: scale(1.8); margin: 0 7px;">
-                                        <img src="{{ bagisto_asset('images/cc.png') }}" alt="Visa Mastercard" class="h-8 object-contain" style="transform: scale(1.8); margin: 0 7px;">
-                                        <img src="{{ bagisto_asset('images/knet.png') }}" alt="KNET" class="h-8 object-contain" style="transform: scale(1.8); margin: 0 7px;">
+                                    <div class="flex justify-center items-center gap-6">
+                                        <img src="{{ bagisto_asset('images/knet.png') }}" alt="KNET" class="h-9 object-contain">
+                                        <img src="{{ bagisto_asset('images/cash-on-delivery.png') }}" alt="Cash on Delivery" class="h-9 object-contain">
                                     </div>
                                 </div>
 

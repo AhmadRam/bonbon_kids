@@ -1,4 +1,4 @@
-<div class="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm max-md:rounded-xl max-md:p-4">
+<div class="min-w-0 max-w-full overflow-hidden rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm max-md:rounded-xl max-md:p-4">
     <!-- Header -->
     <div class="mb-4 flex items-center justify-between border-b border-zinc-100 pb-3">
         <h2 class="text-xl font-semibold text-navyBlue max-md:text-base">
@@ -17,7 +17,7 @@
     </div>
 
     <!-- Cart Totals -->
-    <div class="grid gap-4 max-sm:gap-2.5">
+    <div class="grid min-w-0 gap-4 max-sm:gap-2.5">
     <!-- Sub Total -->
     {!! view_render_event('bagisto.shop.checkout.onepage.summary.sub_total.before') !!}
 

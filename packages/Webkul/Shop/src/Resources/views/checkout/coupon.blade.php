@@ -11,24 +11,24 @@
         type="text/x-template"
         id="v-coupon-template"
     >
-        <div class="w-full py-1">
+        <div class="w-full min-w-0 max-w-full py-1">
             {!! view_render_event('bagisto.shop.checkout.cart.coupon.before') !!}
 
             <!-- Inline Coupon Form -->
             <form
                 v-if="! cart.coupon_code"
                 @submit.prevent="applyInlineCoupon"
-                class="w-full"
+                class="w-full min-w-0 max-w-full"
             >
                 {!! view_render_event('bagisto.shop.checkout.cart.coupon.coupon_form_controls.before') !!}
 
-                <div class="flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 p-1.5 transition focus-within:border-navyBlue focus-within:bg-white">
-                    <span class="px-2 text-base text-zinc-400">🏷️</span>
+                <div class="flex w-full min-w-0 max-w-full items-center gap-2 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 p-1.5 transition focus-within:border-navyBlue focus-within:bg-white">
+                    <span class="flex-shrink-0 px-2 text-base text-zinc-400">🏷️</span>
 
                     <input
                         type="text"
                         v-model="code"
-                        class="min-w-0 flex-1 bg-transparent px-1 py-1.5 text-sm font-medium text-navyBlue placeholder-zinc-400 focus:outline-none"
+                        class="w-0 min-w-0 flex-1 bg-transparent px-1 py-1.5 text-sm font-medium text-navyBlue placeholder-zinc-400 focus:outline-none"
                         placeholder="@lang('shop::app.checkout.coupon.enter-your-code')"
                     />
 

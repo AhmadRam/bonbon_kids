@@ -179,6 +179,7 @@
                     :title="$data['title'] ?? ''"
                     :src="route('shop.api.products.index', $apiFilters)"
                     :navigation-link="route('shop.search.index', $carouselFilters)"
+                    :initial-products="$carouselProducts[$customization->id] ?? []"
                     aria-label="{{ trans('shop::app.home.index.product-carousel') }}"
                 />
 

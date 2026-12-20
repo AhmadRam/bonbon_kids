@@ -46,9 +46,11 @@ class ProductsCategoriesProxyController extends Controller
                 'channel_id' => core()->getCurrentChannel()->id,
             ]);
 
-            $carouselExcludeIds = app(HomeController::class)->resolveCarouselExcludeIds($customizations);
+            $carouselData = app(HomeController::class)->resolveCarouselData($customizations);
+            $carouselExcludeIds = $carouselData['exclude_ids'];
+            $carouselProducts = $carouselData['products'];
 
-            return view('shop::home.index', compact('customizations', 'carouselExcludeIds'));
+            return view('shop::home.index', compact('customizations', 'carouselExcludeIds', 'carouselProducts'));
         }
 
         /**

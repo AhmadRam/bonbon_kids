@@ -26,7 +26,7 @@
                 {!! view_render_event('bagisto.shop.checkout.onepage.payment_method.accordion.before') !!}
 
                 <!-- Payment Methods Card -->
-                <div class="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm max-md:rounded-xl max-md:p-4">
+                <div class="min-w-0 max-w-full overflow-hidden rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm max-md:rounded-xl max-md:p-4">
                     <div class="mb-4 border-b border-zinc-100 pb-3">
                         <h2 class="text-xl font-semibold text-navyBlue max-md:text-base">
                             @lang('shop::app.checkout.onepage.payment.payment-method')

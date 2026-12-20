@@ -1,9 +1,45 @@
+@props([
+    'src' => '',
+    'title' => '',
+    'navigationLink' => '',
+    'initialProducts' => [],
+])
+
 <v-products-carousel
     src="{{ $src }}"
     title="{{ $title }}"
     navigation-link="{{ $navigationLink ?? '' }}"
+    :initial-products='@json($initialProducts ?? [])'
 >
-    <x-shop::shimmer.products.carousel :navigation-link="$navigationLink ?? false" />
+    @if (! empty($initialProducts))
+        <div class="container mt-20 max-lg:px-8 max-md:mt-8 max-sm:mt-7 max-sm:!px-4">
+            <div class="flex justify-between">
+                <h2 class="font-poppins text-3xl font-bold text-toyBlue max-md:text-2xl max-sm:text-xl">
+                    {{ $title }}
+                </h2>
+            </div>
+
+            <div class="mt-10 flex gap-8 overflow-auto pb-2.5 scrollbar-hide max-md:mt-5 max-md:gap-7 max-sm:gap-4">
+                @foreach (array_slice($initialProducts, 0, 5) as $item)
+                    <a
+                        href="{{ ! empty($item['url_key']) ? route('shop.product_or_category.index', $item['url_key']) : '#' }}"
+                        class="flex min-w-[291px] flex-col gap-2.5 rounded-xl bg-white max-md:min-w-56 max-sm:min-w-[192px]"
+                    >
+                        <img
+                            src="{{ $item['base_image']['medium_image_url'] ?? $item['base_image']['small_image_url'] ?? '' }}"
+                            alt="{{ $item['name'] ?? '' }}"
+                            class="aspect-square w-full rounded-xl bg-zinc-100 object-cover"
+                            loading="eager"
+                        />
+                        <p class="truncate text-sm font-medium text-navyBlue">{{ $item['name'] ?? '' }}</p>
+                        <div class="text-sm font-bold text-toyBlue">{!! $item['price_html'] ?? '' !!}</div>
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    @else
+        <x-shop::shimmer.products.carousel :navigation-link="$navigationLink ?? false" />
+    @endif
 </v-products-carousel>
 
 @pushOnce('scripts')
@@ -91,13 +127,16 @@
                 'src',
                 'title',
                 'navigationLink',
+                'initialProducts',
             ],
 
             data() {
-                return {
-                    isLoading: true,
+                const hasInitial = Array.isArray(this.initialProducts) && this.initialProducts.length > 0;
 
-                    products: [],
+                return {
+                    isLoading: ! hasInitial,
+
+                    products: hasInitial ? this.initialProducts : [],
 
                     offset: 323,
 
@@ -106,7 +145,9 @@
             },
 
             mounted() {
-                this.getProducts();
+                if (! this.products.length && this.src) {
+                    this.getProducts();
+                }
             },
 
             created() {

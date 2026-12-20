@@ -46,10 +46,6 @@
             name="currency"
             content="{{ core()->getCurrentCurrency()->toJson() }}"
         >
-        <meta
-            name="generator"
-            content="Bagisto"
-        >
 
         @stack('meta')
 
@@ -134,7 +130,7 @@
             Skip to main content
         </a>
 
-        <!-- Built With Bagisto -->
+        <!-- Storefront App Root -->
         <div id="app">
             <!-- Flash Message Blade Component -->
             <x-shop::flash-group />

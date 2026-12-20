@@ -3,12 +3,14 @@
 namespace Webkul\Shop\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 use Webkul\Category\Repositories\CategoryRepository;
 use Webkul\Product\Repositories\ProductRepository;
 use Webkul\Shop\Http\Requests\ContactRequest;
 use Webkul\Shop\Http\Resources\CategoryTreeResource;
+use Webkul\Shop\Http\Resources\ProductResource;
 use Webkul\Shop\Mail\ContactUs;
 use Webkul\Theme\Repositories\ThemeCustomizationRepository;
 
@@ -54,24 +56,30 @@ class HomeController extends Controller
 
         $categories = CategoryTreeResource::collection($categories);
 
-        $carouselExcludeIds = $this->resolveCarouselExcludeIds($customizations);
+        $carouselData = $this->resolveCarouselData($customizations);
+        $carouselExcludeIds = $carouselData['exclude_ids'];
+        $carouselProducts = $carouselData['products'];
 
-        return view('shop::home.index', compact('customizations', 'categories', 'carouselExcludeIds'));
+        return view('shop::home.index', compact('customizations', 'categories', 'carouselExcludeIds', 'carouselProducts'));
     }
 
     /**
-     * Compute per-carousel product IDs to exclude so products do not repeat across homepage carousels.
+     * Compute per-carousel product IDs to exclude and preload initial product lists server-side.
      */
-    public function resolveCarouselExcludeIds($customizations): array
+    public function resolveCarouselData($customizations): array
     {
         $productCarousels = $customizations
             ->filter(fn ($customization) => $customization->type === $customization::PRODUCT_CAROUSEL)
             ->values();
 
         $carouselExcludeIds = [];
+        $carouselProducts = [];
 
         if ($productCarousels->isEmpty()) {
-            return $carouselExcludeIds;
+            return [
+                'exclude_ids' => $carouselExcludeIds,
+                'products' => $carouselProducts,
+            ];
         }
 
         $searchEngine = 'database';
@@ -82,16 +90,30 @@ class HomeController extends Controller
 
         $channelId = core()->getCurrentChannel()->id;
         $seenProductIds = [];
-        $lastIndex = $productCarousels->count() - 1;
 
-        foreach ($productCarousels as $index => $customization) {
-            $carouselExcludeIds[$customization->id] = $seenProductIds;
+        $underOneExcludedIds = [];
 
-            if ($index === $lastIndex) {
-                continue;
+        if (config('store_features.under_one_dinar.hide_from_storefront', false)) {
+            $underOneSlug = config('store_features.under_one_dinar.slug', 'under-1-dinar');
+            $underOneExcludedIds = DB::table('product_categories')
+                ->join('category_translations', 'product_categories.category_id', '=', 'category_translations.category_id')
+                ->where('category_translations.slug', $underOneSlug)
+                ->pluck('product_categories.product_id')
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->values()
+                ->toArray();
+        }
+
+        foreach ($productCarousels as $customization) {
+            $filters = $customization->options['filters'] ?? [];
+            $excludeForThis = $seenProductIds;
+
+            if (! empty($underOneExcludedIds) && empty($filters['category_id'])) {
+                $excludeForThis = array_values(array_unique(array_merge($excludeForThis, $underOneExcludedIds)));
             }
 
-            $filters = $customization->options['filters'] ?? [];
+            $carouselExcludeIds[$customization->id] = $excludeForThis;
 
             $queryParams = array_merge($filters, [
                 'channel_id' => $channelId,
@@ -99,13 +121,15 @@ class HomeController extends Controller
                 'visible_individually' => 1,
             ]);
 
-            if (! empty($seenProductIds)) {
-                $queryParams['exclude_ids'] = implode(',', $seenProductIds);
+            if (! empty($excludeForThis)) {
+                $queryParams['exclude_ids'] = implode(',', $excludeForThis);
             }
 
             $products = $this->productRepository
                 ->setSearchEngine($searchEngine)
                 ->getAll($queryParams);
+
+            $carouselProducts[$customization->id] = ProductResource::collection($products)->resolve();
 
             $seenProductIds = array_values(array_unique(array_merge(
                 $seenProductIds,
@@ -113,7 +137,18 @@ class HomeController extends Controller
             )));
         }
 
-        return $carouselExcludeIds;
+        return [
+            'exclude_ids' => $carouselExcludeIds,
+            'products' => $carouselProducts,
+        ];
+    }
+
+    /**
+     * Compute per-carousel product IDs to exclude so products do not repeat across homepage carousels.
+     */
+    public function resolveCarouselExcludeIds($customizations): array
+    {
+        return $this->resolveCarouselData($customizations)['exclude_ids'];
     }
 
     /**

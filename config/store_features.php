@@ -8,8 +8,8 @@ return [
     */
     'under_one_dinar' => [
         'slug' => 'under-1-dinar',
-        'hide_from_storefront' => false,
-        'enforce_min_cart_to_buy' => false,
+        'hide_from_storefront' => true,
+        'enforce_min_cart_to_buy' => true,
         'show_popup_on_browse' => false,
         'show_temu_checkout_offer' => true,
         'min_cart_subtotal' => 10.0,
