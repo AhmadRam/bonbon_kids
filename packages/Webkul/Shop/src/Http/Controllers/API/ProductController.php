@@ -356,6 +356,7 @@ class ProductController extends APIController
                 'channel_id' => core()->getCurrentChannel()->id,
                 'status' => 1,
                 'visible_individually' => 1,
+                'allow_under_one_dinar' => true,
                 'limit' => config('store_features.under_one_dinar.max_upsell_items', 12),
                 'sort' => 'rand',
                 'order' => 'rand',

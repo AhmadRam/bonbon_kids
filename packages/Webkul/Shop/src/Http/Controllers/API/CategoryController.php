@@ -42,6 +42,11 @@ class CategoryController extends APIController
 
         $categories = $this->categoryRepository->getAll(array_merge($defaultParams, request()->all()));
 
+        if (config('store_features.under_one_dinar.hide_from_storefront', false)) {
+            $hiddenSlug = config('store_features.under_one_dinar.slug', 'under-1-dinar');
+            $categories = $categories->reject(fn ($category) => $category->slug === $hiddenSlug)->values();
+        }
+
         return CategoryResource::collection($categories);
     }
 

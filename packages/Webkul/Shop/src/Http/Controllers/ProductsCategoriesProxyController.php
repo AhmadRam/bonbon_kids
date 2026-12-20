@@ -67,6 +67,13 @@ class ProductsCategoriesProxyController extends Controller
                 abort(404);
             }
 
+            if (
+                config('store_features.under_one_dinar.hide_from_storefront', false)
+                && $category->slug === config('store_features.under_one_dinar.slug', 'under-1-dinar')
+            ) {
+                return redirect()->route('shop.home.index');
+            }
+
             $searchEngine = 'database';
 
             if (core()->getConfigData('catalog.products.search.engine') == 'elastic') {

@@ -451,7 +451,7 @@ class ProductRepository extends Repository
             }
 
             /**
-             * Filter out-of-stock products from storefront listings.
+             * Filter out-of-stock products (and hidden under-1-dinar products) from storefront listings.
              */
             if (! empty($params['channel_id']) && ! empty($params['visible_individually'])) {
                 $channelId = (int) $params['channel_id'];
@@ -463,6 +463,21 @@ class ProductRepository extends Repository
                         ->where('pii.channel_id', $channelId)
                         ->where('pii.qty', '>', 0);
                 });
+
+                if (
+                    empty($params['allow_under_one_dinar'])
+                    && config('store_features.under_one_dinar.hide_from_storefront', false)
+                ) {
+                    $underOneSlug = config('store_features.under_one_dinar.slug', 'under-1-dinar');
+
+                    $qb->whereNotExists(function ($sub) use ($underOneSlug) {
+                        $sub->select(DB::raw(1))
+                            ->from('product_categories as u1_pc')
+                            ->join('category_translations as u1_ct', 'u1_pc.category_id', '=', 'u1_ct.category_id')
+                            ->whereColumn('u1_pc.product_id', 'products.id')
+                            ->where('u1_ct.slug', $underOneSlug);
+                    });
+                }
             }
 
             $sortOptions = $this->getSortOptions($params);
