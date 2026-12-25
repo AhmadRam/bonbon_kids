@@ -23,66 +23,52 @@
     :tiers='@json($tiers)'
 ></v-build-bundle>
 
-@pushOnce('styles')
+@pushOnce('scripts')
     <style>
         .bonbon-bundle-cats {
-            flex-shrink: 0;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            min-height: 52px;
-            overflow-x: auto;
-            overflow-y: hidden;
-            padding: 0.5rem 0.125rem;
-            -webkit-overflow-scrolling: touch;
-            touch-action: pan-x;
-            overscroll-behavior-x: contain;
-            scrollbar-width: none;
-            -ms-overflow-style: none;
-        }
-
-        .bonbon-bundle-cats::-webkit-scrollbar {
-            display: none;
-            width: 0;
-            height: 0;
+            flex: 0 0 auto !important;
+            display: flex !important;
+            flex-wrap: wrap !important;
+            align-items: center !important;
+            gap: 0.5rem !important;
+            padding: 0.65rem 0 !important;
+            max-height: 132px;
+            overflow-y: auto;
         }
 
         .bonbon-bundle-cat-pill {
-            flex-shrink: 0;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 38px;
-            padding: 0.5rem 1rem;
-            font-size: 0.85rem;
-            line-height: 1.4;
-            font-weight: 700;
-            border-radius: 9999px;
-            white-space: nowrap;
-            border: 1px solid #e4e4e7;
+            flex: 0 0 auto !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            min-height: 36px !important;
+            padding: 0.4rem 0.9rem !important;
+            font-size: 0.82rem !important;
+            line-height: 1.35 !important;
+            font-weight: 700 !important;
+            border-radius: 9999px !important;
+            white-space: nowrap !important;
+            border: 1px solid #e4e4e7 !important;
             transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
         }
 
         .bonbon-bundle-cat-pill.is-active {
-            background-color: #060C3B;
-            border-color: #060C3B;
-            color: #ffffff;
+            background-color: #060C3B !important;
+            border-color: #060C3B !important;
+            color: #ffffff !important;
             box-shadow: 0 2px 6px rgba(6, 12, 59, 0.18);
         }
 
         .bonbon-bundle-cat-pill.is-inactive {
-            background-color: #f4f4f5;
-            border-color: #e4e4e7;
-            color: #060C3B;
+            background-color: #f4f4f5 !important;
+            border-color: #e4e4e7 !important;
+            color: #060C3B !important;
         }
 
         .bonbon-bundle-cat-pill.is-inactive:hover {
-            background-color: #e4e4e7;
+            background-color: #e4e4e7 !important;
         }
     </style>
-@endPushOnce
-
-@pushOnce('scripts')
     <script
         type="text/x-template"
         id="v-build-bundle-template"
@@ -293,14 +279,15 @@
                     <!-- Category Filter Pills -->
                     <div
                         ref="categoryStrip"
-                        class="bonbon-bundle-cats mt-2 border-b border-zinc-100"
-                        @wheel="onCategoryWheel"
+                        class="bonbon-bundle-cats border-b border-zinc-100"
+                        style="flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0;"
                     >
                         <button
                             type="button"
                             class="bonbon-bundle-cat-pill"
                             :class="selectedCategoryId === null ? 'is-active' : 'is-inactive'"
-                            @click="selectCategory(null, $event)"
+                            style="flex: 0 0 auto;"
+                            @click="selectCategory(null)"
                         >
                             @lang('shop::app.products.view.build-bundle.all-categories')
                         </button>
@@ -311,7 +298,8 @@
                             type="button"
                             class="bonbon-bundle-cat-pill"
                             :class="selectedCategoryId === cat.id ? 'is-active' : 'is-inactive'"
-                            @click="selectCategory(cat.id, $event)"
+                            style="flex: 0 0 auto;"
+                            @click="selectCategory(cat.id)"
                         >
                             @{{ cat.name }}
                         </button>
@@ -496,31 +484,9 @@
                     this.resetAndFetchPickerProducts();
                 },
 
-                selectCategory(categoryId, event = null) {
+                selectCategory(categoryId) {
                     this.selectedCategoryId = categoryId;
-
-                    if (event?.currentTarget?.scrollIntoView) {
-                        event.currentTarget.scrollIntoView({
-                            behavior: 'smooth',
-                            inline: 'center',
-                            block: 'nearest',
-                        });
-                    }
-
                     this.resetAndFetchPickerProducts();
-                },
-
-                onCategoryWheel(event) {
-                    const el = this.$refs.categoryStrip;
-
-                    if (! el) {
-                        return;
-                    }
-
-                    if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
-                        event.preventDefault();
-                        el.scrollLeft += event.deltaY;
-                    }
                 },
 
                 debouncedSearch() {

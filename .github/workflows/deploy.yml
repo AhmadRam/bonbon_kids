@@ -31,7 +31,8 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
 
-          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=45 "${DEPLOY_USER}@${DEPLOY_HOST}" 'bash -s' << 'EOF'
+          cat << 'EOF' > /tmp/remote_deploy.sh
+          #!/usr/bin/env bash
           set -euo pipefail
 
           cd /opt/bonbon_kids
@@ -46,28 +47,31 @@ jobs:
 
           if [ "$OLD_HEAD" != "$NEW_HEAD" ] && git diff --name-only "$OLD_HEAD" "$NEW_HEAD" | grep -q '^composer\.lock$'; then
             echo "==> composer.lock changed; installing dependencies..."
-            docker compose -f /opt/bonbon_kids/docker-compose.yml exec -T app composer install --no-interaction --optimize-autoloader --no-dev
+            docker compose -f /opt/bonbon_kids/docker-compose.yml exec -T app composer install --no-interaction --optimize-autoloader --no-dev < /dev/null
           fi
 
           echo "==> Running database migrations..."
-          docker compose -f /opt/bonbon_kids/docker-compose.yml exec -T app php artisan migrate --force
+          docker compose -f /opt/bonbon_kids/docker-compose.yml exec -T app php artisan migrate --force < /dev/null
 
           echo "==> Refreshing Laravel caches & compiled views..."
-          docker compose -f /opt/bonbon_kids/docker-compose.yml exec -T app php artisan view:clear
-          docker compose -f /opt/bonbon_kids/docker-compose.yml exec -T app php artisan cache:clear
-          docker compose -f /opt/bonbon_kids/docker-compose.yml exec -T app php artisan config:cache
-          docker compose -f /opt/bonbon_kids/docker-compose.yml exec -T app php artisan route:cache
-          docker compose -f /opt/bonbon_kids/docker-compose.yml exec -T app php artisan view:cache
+          docker compose -f /opt/bonbon_kids/docker-compose.yml exec -T app php artisan view:clear < /dev/null
+          docker compose -f /opt/bonbon_kids/docker-compose.yml exec -T app php artisan cache:clear < /dev/null
+          docker compose -f /opt/bonbon_kids/docker-compose.yml exec -T app php artisan config:cache < /dev/null
+          docker compose -f /opt/bonbon_kids/docker-compose.yml exec -T app php artisan route:cache < /dev/null
+          docker compose -f /opt/bonbon_kids/docker-compose.yml exec -T app php artisan view:cache < /dev/null
 
           echo "==> Restarting app & horizon containers (flush OPcache & queue workers)..."
-          docker compose -f /opt/bonbon_kids/docker-compose.yml restart app horizon
+          docker compose -f /opt/bonbon_kids/docker-compose.yml restart app horizon < /dev/null
           sleep 5
 
           echo "==> Clearing Full Page Cache & warming up URLs..."
-          docker compose -f /opt/bonbon_kids/docker-compose.yml exec -T app php artisan responsecache:clear
+          docker compose -f /opt/bonbon_kids/docker-compose.yml exec -T app php artisan responsecache:clear < /dev/null
           if [ -f /opt/bonbon_kids/warmup.php ]; then
-            docker compose -f /opt/bonbon_kids/docker-compose.yml exec -T app php /var/www/html/warmup.php
+            docker compose -f /opt/bonbon_kids/docker-compose.yml exec -T app php /var/www/html/warmup.php < /dev/null
           fi
 
           echo "==> Deployment complete!"
           EOF
+
+          scp -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=45 /tmp/remote_deploy.sh "${DEPLOY_USER}@${DEPLOY_HOST}:/tmp/bonbon_deploy.sh"
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=45 "${DEPLOY_USER}@${DEPLOY_HOST}" "bash /tmp/bonbon_deploy.sh < /dev/null"
