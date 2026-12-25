@@ -12,7 +12,7 @@
     $baseProductData = [
         'id' => $product->id,
         'name' => $product->name,
-        'price' => (float) ($product->getTypeInstance()->getMinimalPrice()),
+        'price' => (float) core()->convertPrice($product->getTypeInstance()->getMinimalPrice()),
         'formatted_price' => core()->currency($product->getTypeInstance()->getMinimalPrice()),
         'image' => product_image()->getProductBaseImage($product)['small_image_url'] ?? '',
     ];
@@ -251,43 +251,72 @@
                     </div>
 
                     <!-- Products Grid -->
-                    <div class="mt-2 grid flex-1 grid-cols-2 gap-3 overflow-y-auto py-1 sm:grid-cols-3">
+                    <div
+                        ref="pickerGrid"
+                        class="mt-2 flex-1 overflow-y-auto py-1"
+                        style="min-height: 0;"
+                        @scroll.passive="onPickerScroll"
+                    >
                         <div
                             v-if="isLoadingProducts"
-                            class="col-span-full py-10 text-center text-sm text-zinc-500"
+                            class="py-10 text-center text-sm text-zinc-500"
                         >
-                            ...
+                            @lang('shop::app.categories.filters.search.loading')
                         </div>
 
                         <div
                             v-else-if="! pickerProducts.length"
-                            class="col-span-full py-10 text-center text-sm text-zinc-500"
+                            class="py-10 text-center text-sm text-zinc-500"
                         >
                             @lang('shop::app.products.view.build-bundle.no-products')
                         </div>
 
-                        <button
-                            v-else
-                            v-for="item in pickerProducts"
-                            :key="item.id"
-                            type="button"
-                            class="flex flex-col justify-between rounded-xl border border-zinc-200 bg-white p-2.5 text-start transition hover:border-navyBlue hover:shadow-sm"
-                            @click="pickProduct(item)"
-                        >
-                            <img
-                                :src="item.base_image?.medium_image_url || item.base_image?.small_image_url"
-                                :alt="item.name"
-                                class="h-28 w-full rounded-lg bg-zinc-50 object-contain"
-                                loading="lazy"
-                            />
-                            <p class="mt-2 line-clamp-2 text-xs font-semibold text-navyBlue">
-                                @{{ item.name }}
-                            </p>
-                            <p
-                                class="mt-1 text-xs font-bold text-emerald-700"
-                                v-html="item.price_html"
-                            ></p>
-                        </button>
+                        <template v-else>
+                            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                <button
+                                    v-for="item in pickerProducts"
+                                    :key="item.id"
+                                    type="button"
+                                    class="flex flex-col justify-between rounded-xl border border-zinc-200 bg-white p-2.5 text-start transition hover:border-navyBlue hover:shadow-sm"
+                                    @click="pickProduct(item)"
+                                >
+                                    <img
+                                        :src="item.base_image?.medium_image_url || item.base_image?.small_image_url"
+                                        :alt="item.name"
+                                        class="h-28 w-full rounded-lg bg-zinc-50 object-contain"
+                                        loading="lazy"
+                                    />
+                                    <p class="mt-2 line-clamp-2 text-xs font-semibold text-navyBlue">
+                                        @{{ item.name }}
+                                    </p>
+                                    <p
+                                        class="mt-1 text-xs font-bold text-emerald-700"
+                                        v-html="item.price_html"
+                                    ></p>
+                                </button>
+                            </div>
+
+                            <div
+                                v-if="hasMorePages"
+                                class="mt-3 py-2 text-center"
+                            >
+                                <span
+                                    v-if="isLoadingMore"
+                                    class="text-xs font-semibold text-zinc-500"
+                                >
+                                    @lang('shop::app.categories.filters.search.loading')
+                                </span>
+
+                                <button
+                                    v-else
+                                    type="button"
+                                    class="rounded-xl border border-zinc-200 bg-zinc-100 px-4 py-2 text-xs font-semibold text-navyBlue transition hover:bg-zinc-200"
+                                    @click="loadMorePickerProducts"
+                                >
+                                    @lang('shop::app.categories.view.load-more')
+                                </button>
+                            </div>
+                        </template>
                     </div>
                 </div>
             </div>
@@ -310,13 +339,21 @@
                     selectedCategoryId: null,
                     categories: [],
                     pickerProducts: [],
+                    currentPage: 1,
+                    lastPage: 1,
                     isLoadingProducts: false,
+                    isLoadingMore: false,
                     isSubmitting: false,
                     searchTimer: null,
+                    fetchRequestId: 0,
                 };
             },
 
             computed: {
+                hasMorePages() {
+                    return this.currentPage < this.lastPage;
+                },
+
                 currentDiscountPercent() {
                     return Number(this.tiers[this.selectedCount]?.discount_percent || 0);
                 },
@@ -325,8 +362,10 @@
                     let total = Number(this.baseProduct.price || 0);
 
                     for (let i = 0; i < this.selectedCount - 1; i++) {
-                        if (this.selectedExtras[i]) {
-                            total += Number(this.selectedExtras[i].price || 0);
+                        const extra = this.selectedExtras[i];
+
+                        if (extra) {
+                            total += Number(extra.prices?.final?.price ?? extra.price ?? 0);
                         }
                     }
 
@@ -387,26 +426,116 @@
                             .catch(() => {});
                     }
 
-                    this.fetchPickerProducts();
+                    this.resetAndFetchPickerProducts();
                 },
 
                 selectCategory(categoryId) {
                     this.selectedCategoryId = categoryId;
-                    this.fetchPickerProducts();
+                    this.resetAndFetchPickerProducts();
                 },
 
                 debouncedSearch() {
                     clearTimeout(this.searchTimer);
                     this.searchTimer = setTimeout(() => {
-                        this.fetchPickerProducts();
+                        this.resetAndFetchPickerProducts();
                     }, 300);
                 },
 
-                fetchPickerProducts() {
-                    this.isLoadingProducts = true;
+                resetAndFetchPickerProducts() {
+                    if (this.$refs.pickerGrid) {
+                        this.$refs.pickerGrid.scrollTop = 0;
+                    }
+
+                    this.fetchPickerProducts(1);
+                },
+
+                collectCategoryIds(category) {
+                    const underOneSlug = @json(config('store_features.under_one_dinar.slug', 'under-1-dinar'));
+                    const ids = [];
+
+                    const walk = (node) => {
+                        if (! node || node.slug === underOneSlug) {
+                            return;
+                        }
+
+                        if (node.id) {
+                            ids.push(node.id);
+                        }
+
+                        if (Array.isArray(node.children)) {
+                            node.children.forEach(walk);
+                        }
+                    };
+
+                    walk(category);
+
+                    return ids;
+                },
+
+                resolveSelectedCategoryParam() {
+                    if (! this.selectedCategoryId) {
+                        return null;
+                    }
+
+                    const selected = this.categories.find((c) => c.id === this.selectedCategoryId);
+
+                    if (! selected) {
+                        return String(this.selectedCategoryId);
+                    }
+
+                    const ids = this.collectCategoryIds(selected);
+
+                    return ids.length ? ids.join(',') : String(this.selectedCategoryId);
+                },
+
+                onPickerScroll(event) {
+                    const el = event.target;
+
+                    if (! el || ! this.hasMorePages || this.isLoadingProducts || this.isLoadingMore) {
+                        return;
+                    }
+
+                    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 280) {
+                        this.loadMorePickerProducts();
+                    }
+                },
+
+                loadMorePickerProducts() {
+                    if (! this.hasMorePages || this.isLoadingProducts || this.isLoadingMore) {
+                        return;
+                    }
+
+                    this.fetchPickerProducts(this.currentPage + 1);
+                },
+
+                maybeFillPickerViewport() {
+                    const el = this.$refs.pickerGrid;
+
+                    if (! el || ! this.pickerOpen || ! this.hasMorePages || this.isLoadingProducts || this.isLoadingMore) {
+                        return;
+                    }
+
+                    if (el.scrollHeight <= el.clientHeight + 80) {
+                        this.loadMorePickerProducts();
+                    }
+                },
+
+                fetchPickerProducts(page = 1) {
+                    const isFirstPage = page === 1;
+                    const requestId = ++this.fetchRequestId;
+
+                    if (isFirstPage) {
+                        this.isLoadingProducts = true;
+                        this.isLoadingMore = false;
+                        this.currentPage = 1;
+                        this.lastPage = 1;
+                    } else {
+                        this.isLoadingMore = true;
+                    }
 
                     const params = {
-                        limit: 18,
+                        page,
+                        limit: 24,
                         exclude_under_one_dinar: 1,
                     };
 
@@ -414,17 +543,45 @@
                         params.query = this.searchQuery.trim();
                     }
 
-                    if (this.selectedCategoryId) {
-                        params.category_id = this.selectedCategoryId;
+                    const categoryParam = this.resolveSelectedCategoryParam();
+
+                    if (categoryParam) {
+                        params.category_id = categoryParam;
                     }
 
                     this.$axios.get("{{ route('shop.api.products.index') }}", { params })
                         .then((res) => {
-                            this.pickerProducts = (res.data.data || []).filter((p) => p.is_saleable);
-                        })
-                        .catch(() => {})
-                        .finally(() => {
+                            if (requestId !== this.fetchRequestId) {
+                                return;
+                            }
+
+                            const incoming = (res.data.data || []).filter((p) => p.is_saleable);
+                            const meta = res.data.meta || {};
+
+                            this.currentPage = Number(meta.current_page || page);
+                            this.lastPage = Number(meta.last_page || this.currentPage);
+
+                            if (isFirstPage) {
+                                this.pickerProducts = incoming;
+                            } else {
+                                const existingIds = new Set(this.pickerProducts.map((p) => p.id));
+                                const uniqueIncoming = incoming.filter((p) => ! existingIds.has(p.id));
+
+                                this.pickerProducts = [...this.pickerProducts, ...uniqueIncoming];
+                            }
+
                             this.isLoadingProducts = false;
+                            this.isLoadingMore = false;
+
+                            this.$nextTick(() => {
+                                this.maybeFillPickerViewport();
+                            });
+                        })
+                        .catch(() => {
+                            if (requestId === this.fetchRequestId) {
+                                this.isLoadingProducts = false;
+                                this.isLoadingMore = false;
+                            }
                         });
                 },
 
