@@ -23,6 +23,65 @@
     :tiers='@json($tiers)'
 ></v-build-bundle>
 
+@pushOnce('styles')
+    <style>
+        .bonbon-bundle-cats {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            min-height: 52px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 0.5rem 0.125rem;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-x;
+            overscroll-behavior-x: contain;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        .bonbon-bundle-cats::-webkit-scrollbar {
+            display: none;
+            width: 0;
+            height: 0;
+        }
+
+        .bonbon-bundle-cat-pill {
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 38px;
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            font-weight: 700;
+            border-radius: 9999px;
+            white-space: nowrap;
+            border: 1px solid #e4e4e7;
+            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .bonbon-bundle-cat-pill.is-active {
+            background-color: #060C3B;
+            border-color: #060C3B;
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(6, 12, 59, 0.18);
+        }
+
+        .bonbon-bundle-cat-pill.is-inactive {
+            background-color: #f4f4f5;
+            border-color: #e4e4e7;
+            color: #060C3B;
+        }
+
+        .bonbon-bundle-cat-pill.is-inactive:hover {
+            background-color: #e4e4e7;
+        }
+    </style>
+@endPushOnce
+
 @pushOnce('scripts')
     <script
         type="text/x-template"
@@ -207,7 +266,10 @@
             >
                 <div class="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-t-3xl bg-white p-4 shadow-2xl sm:rounded-2xl">
                     <!-- Search Header -->
-                    <div class="flex items-center gap-2 border-b border-zinc-100 pb-3">
+                    <div
+                        class="flex items-center gap-2 border-b border-zinc-100 pb-3"
+                        style="flex-shrink: 0;"
+                    >
                         <div class="relative flex-1">
                             <input
                                 type="text"
@@ -221,6 +283,7 @@
                         <button
                             type="button"
                             class="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 hover:bg-zinc-200"
+                            style="flex-shrink: 0;"
                             @click="pickerOpen = false"
                         >
                             <span class="icon-cancel text-lg"></span>
@@ -228,12 +291,16 @@
                     </div>
 
                     <!-- Category Filter Pills -->
-                    <div class="mt-3 flex gap-2 overflow-x-auto pb-2">
+                    <div
+                        ref="categoryStrip"
+                        class="bonbon-bundle-cats mt-2 border-b border-zinc-100"
+                        @wheel="onCategoryWheel"
+                    >
                         <button
                             type="button"
-                            class="whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition"
-                            :class="selectedCategoryId === null ? 'bg-navyBlue text-white' : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'"
-                            @click="selectCategory(null)"
+                            class="bonbon-bundle-cat-pill"
+                            :class="selectedCategoryId === null ? 'is-active' : 'is-inactive'"
+                            @click="selectCategory(null, $event)"
                         >
                             @lang('shop::app.products.view.build-bundle.all-categories')
                         </button>
@@ -242,9 +309,9 @@
                             v-for="cat in categories"
                             :key="cat.id"
                             type="button"
-                            class="whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition"
-                            :class="selectedCategoryId === cat.id ? 'bg-navyBlue text-white' : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'"
-                            @click="selectCategory(cat.id)"
+                            class="bonbon-bundle-cat-pill"
+                            :class="selectedCategoryId === cat.id ? 'is-active' : 'is-inactive'"
+                            @click="selectCategory(cat.id, $event)"
                         >
                             @{{ cat.name }}
                         </button>
@@ -429,9 +496,31 @@
                     this.resetAndFetchPickerProducts();
                 },
 
-                selectCategory(categoryId) {
+                selectCategory(categoryId, event = null) {
                     this.selectedCategoryId = categoryId;
+
+                    if (event?.currentTarget?.scrollIntoView) {
+                        event.currentTarget.scrollIntoView({
+                            behavior: 'smooth',
+                            inline: 'center',
+                            block: 'nearest',
+                        });
+                    }
+
                     this.resetAndFetchPickerProducts();
+                },
+
+                onCategoryWheel(event) {
+                    const el = this.$refs.categoryStrip;
+
+                    if (! el) {
+                        return;
+                    }
+
+                    if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+                        event.preventDefault();
+                        el.scrollLeft += event.deltaY;
+                    }
                 },
 
                 debouncedSearch() {
