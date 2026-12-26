@@ -196,6 +196,13 @@
                                         <template v-else>
                                             @lang('shop::app.checkout.onepage.summary.price_and_qty', ['price' => '@{{ item.formatted_price }}', 'qty' => '@{{ item.quantity }}'])
                                         </template>
+
+                                        <span
+                                            v-if="parseFloat(item.discount_amount || 0) > 0"
+                                            class="text-xs font-semibold text-emerald-700"
+                                        >
+                                            @lang('shop::app.products.view.build-bundle.save') @{{ item.formatted_discount_amount }}
+                                        </span>
                                     </p>
                                 </div>
                             </div>
@@ -204,6 +211,10 @@
 
                     @if (config('store_features.under_one_dinar.show_temu_checkout_offer', true))
                         <x-shop::checkout.temu-under-one-dinar />
+                    @endif
+
+                    @if (config('store_features.build_bundle.enabled', true))
+                        <x-shop::checkout.build-bundle />
                     @endif
 
                     <div

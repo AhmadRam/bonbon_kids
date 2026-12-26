@@ -26,6 +26,12 @@ class CartItemResource extends JsonResource
 
         return [
             'id' => $this->id,
+            'product_id' => $this->product_id,
+            'mix_bundle_id' => $this->resource->additional['mix_bundle_id'] ?? null,
+            'is_under_one_dinar' => (bool) $this->product?->categories?->contains(
+                'slug',
+                config('store_features.under_one_dinar.slug', 'under-1-dinar')
+            ),
             'quantity' => $this->quantity,
             'type' => $this->type,
             'name' => $this->name,

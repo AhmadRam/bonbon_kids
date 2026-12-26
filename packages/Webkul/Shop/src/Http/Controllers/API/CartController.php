@@ -4,9 +4,11 @@ namespace Webkul\Shop\Http\Controllers\API;
 
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Webkul\CartRule\Repositories\CartRuleCouponRepository;
 use Webkul\Checkout\Facades\Cart;
 use Webkul\Checkout\Models\CartAddress;
+use Webkul\Checkout\Repositories\CartRepository;
 use Webkul\Product\Exceptions\InsufficientProductInventoryException;
 use Webkul\Product\Repositories\ProductRepository;
 use Webkul\Shipping\Facades\Shipping;
@@ -362,12 +364,18 @@ class CartController extends APIController
         $this->validate(request(), [
             'product_ids' => 'required|array|min:2|max:5',
             'product_ids.*' => 'required|integer|exists:products,id',
+            'consume_cart_items' => 'sometimes|array|max:5',
+            'consume_cart_items.*.cart_item_id' => 'required_with:consume_cart_items|integer',
+            'consume_cart_items.*.quantity' => 'required_with:consume_cart_items|integer|min:1|max:5',
         ]);
 
+        $savedSessionCart = session()->get('cart');
+        $savedCartId = Cart::getCart()?->id;
+
         try {
-            $cart = null;
             $bundleId = uniqid('mix_', true);
             $underOneSlug = config('store_features.under_one_dinar.slug', 'under-1-dinar');
+            $productsToAdd = [];
 
             foreach (request()->input('product_ids') as $productId) {
                 $product = $this->productRepository->with(['parent', 'categories'])->findOrFail($productId);
@@ -382,14 +390,61 @@ class CartController extends APIController
 
                 $this->ensureUnderOneDinarThreshold($product);
 
-                $cart = Cart::addProduct($product, [
-                    'product_id' => $product->id,
-                    'quantity' => 1,
-                    'mix_bundle_id' => $bundleId,
-                ]);
+                $productsToAdd[] = $product;
             }
 
-            Cart::collectTotals();
+            $consumeEntries = request()->input('consume_cart_items', []);
+
+            DB::transaction(function () use ($productsToAdd, $bundleId, $consumeEntries) {
+                if (! empty($consumeEntries) && ($currentCart = Cart::getCart())) {
+                    $currentCart->load('items');
+
+                    foreach ($consumeEntries as $entry) {
+                        $existingItem = $currentCart->items->firstWhere('id', (int) ($entry['cart_item_id'] ?? 0));
+
+                        if (! $existingItem || ! empty($existingItem->additional['mix_bundle_id'])) {
+                            continue;
+                        }
+
+                        $consumeQty = min((int) $entry['quantity'], (int) $existingItem->quantity);
+
+                        if ($consumeQty <= 0) {
+                            continue;
+                        }
+
+                        if ($consumeQty >= (int) $existingItem->quantity) {
+                            $existingItem->delete();
+                        } else {
+                            $newQty = (int) $existingItem->quantity - $consumeQty;
+                            $additional = is_array($existingItem->additional) ? $existingItem->additional : [];
+                            $additional['quantity'] = $newQty;
+
+                            $existingItem->quantity = $newQty;
+                            $existingItem->total = core()->convertPrice($existingItem->base_price * $newQty);
+                            $existingItem->total_incl_tax = core()->convertPrice($existingItem->base_price_incl_tax * $newQty);
+                            $existingItem->base_total = $existingItem->base_price * $newQty;
+                            $existingItem->base_total_incl_tax = $existingItem->base_price_incl_tax * $newQty;
+                            $existingItem->total_weight = $existingItem->weight * $newQty;
+                            $existingItem->base_total_weight = $existingItem->weight * $newQty;
+                            $existingItem->additional = $additional;
+                            $existingItem->save();
+                        }
+                    }
+
+                    $currentCart->unsetRelation('items')->unsetRelation('all_items');
+                }
+
+                foreach ($productsToAdd as $product) {
+                    Cart::addProduct($product, [
+                        'product_id' => $product->id,
+                        'quantity' => 1,
+                        'mix_bundle_id' => $bundleId,
+                    ]);
+                }
+
+                Cart::collectTotals();
+            });
+
             $cart = Cart::getCart();
 
             return new JsonResource([
@@ -397,10 +452,26 @@ class CartController extends APIController
                 'message' => trans('shop::app.products.view.build-bundle.added-to-cart'),
             ]);
         } catch (InsufficientProductInventoryException $exception) {
+            if ($savedSessionCart && ! session()->has('cart')) {
+                session()->put('cart', $savedSessionCart);
+            }
+
+            if ($savedCartId && ($restoredCart = app(CartRepository::class)->find($savedCartId))) {
+                Cart::setCart($restoredCart);
+            }
+
             return response()->json([
                 'message' => $exception->getMessage(),
             ], Response::HTTP_BAD_REQUEST);
         } catch (\Exception $exception) {
+            if ($savedSessionCart && ! session()->has('cart')) {
+                session()->put('cart', $savedSessionCart);
+            }
+
+            if ($savedCartId && ($restoredCart = app(CartRepository::class)->find($savedCartId))) {
+                Cart::setCart($restoredCart);
+            }
+
             return response()->json([
                 'message' => $exception->getMessage(),
             ], Response::HTTP_BAD_REQUEST);
